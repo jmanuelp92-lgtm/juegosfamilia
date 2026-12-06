@@ -9,7 +9,7 @@
         body { font-family: 'Segoe UI', Roboto, sans-serif; background-color: #05131a; color: white; text-align: center; margin: 0; padding: 0; padding-bottom: 120px; user-select: none; }
         
         /* HEADER */
-        .top-bar { background: #000; padding: 10px 15px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #FFD700; position: sticky; top: 0; z-index: 50; }
+        .top-bar { background: #000; padding: 10px 15px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #FFD700; position: sticky; top: 0; z-index: 250; }
         .saldo { color: #00e676; font-weight: bold; font-family: monospace; font-size: 1.3em; }
         .btn-salir { background: #333; color: white; border: 1px solid #555; padding: 5px 10px; border-radius: 5px; text-decoration: none; font-size: 0.8em; cursor: pointer; }
 
@@ -72,18 +72,39 @@
         /* ESTILO PARA EL BOTÓN ROJO DE REEMBOLSO */
         .btn-secondary { background: transparent; border: 2px solid #ff5252; color: white; padding: 10px 20px; margin-top: 20px; border-radius: 20px; font-weight: bold; cursor: pointer; transition: 0.2s; }
         .btn-secondary:hover { background: #ff5252; color: white; }
+
+        /* PANEL ADMINISTRADOR */
+        .btn-admin { background: #FFD700; color: #000; border: none; padding: 5px 10px; border-radius: 5px; font-weight: bold; font-size: 0.8em; cursor: pointer; margin-right: 8px; display: none; }
+        #panel-admin { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.93); z-index: 300; display: none; align-items: flex-start; justify-content: center; overflow-y: auto; padding: 20px 10px; box-sizing: border-box; }
+        .admin-card { background: #0f2027; border: 2px solid #FFD700; border-radius: 12px; padding: 20px; width: 100%; max-width: 380px; text-align: left; }
+        .admin-card h2 { color: gold; margin: 0 0 5px; text-align: center; }
+        .admin-card h3 { color: #fff; margin: 20px 0 5px; font-size: 1em; border-bottom: 1px solid #333; padding-bottom: 5px; }
+        .admin-card label { display: block; color: #aaa; font-size: 0.85em; margin: 12px 0 4px; }
+        .admin-card input, .admin-card select { width: 100%; box-sizing: border-box; padding: 10px; border-radius: 8px; border: 1px solid #444; background: #05131a; color: white; font-size: 1.1em; user-select: text; }
+        .admin-resumen { background: rgba(0,0,0,0.3); border-radius: 8px; padding: 10px; margin-top: 10px; font-size: 0.9em; line-height: 1.8; }
+        .admin-resumen b { color: #00e676; float: right; font-family: monospace; }
+        .admin-btn { width: 100%; padding: 12px; border: none; border-radius: 25px; font-weight: bold; font-size: 1em; margin-top: 12px; cursor: pointer; }
+        .admin-btn:disabled { filter: grayscale(1); opacity: 0.5; cursor: not-allowed; }
+        .admin-btn.verde { background: #00e676; color: #000; }
+        .admin-btn.rojo { background: #b71c1c; color: #fff; }
+        .admin-btn.gris { background: #333; color: #fff; }
+        .admin-nota { color: #888; font-size: 0.75em; margin-top: 4px; }
     </style>
 </head>
 <body>
 
     <div class="top-bar">
         <div class="saldo" id="miSaldo">...</div>
-        <a href="index.html" class="btn-salir">Salir</a>
+        <div>
+            <button id="btn-admin" class="btn-admin" onclick="abrirPanelAdmin()">⚙️ ADMIN</button>
+            <a href="index.html" class="btn-salir">Salir</a>
+        </div>
     </div>
 
     <div id="pantalla-pago">
         <h1 style="font-size: 4em; margin: 10px 0;">🎱</h1>
-        <h2 style="color: gold;">BINGO AUTOMÁTICO</h2>
+        <h2 style="color: gold; margin-bottom: 5px;">BINGO</h2>
+        <p id="lbl-modo-desc" style="color:#aaa; font-size:0.85em; margin-top:0;">Inicio automático</p>
         
         <div style="background:#222; padding:15px; border-radius:10px; display:inline-block; border:1px solid #444;">
             <small style="color:#aaa;">PREMIO ACUMULADO</small>
@@ -91,7 +112,7 @@
         </div>
         
         <br><br>
-        <p>Valor Cartón: <b style="color:white;">$500</b></p>
+        <p>Valor Cartón: <b id="lbl-costo" style="color:white;">$500</b></p>
         <button id="btn-comprar" class="btn-pay" onclick="comprarCarton()" disabled>Cargando...</button>
         
         <h3 id="msg-status" style="margin-top:20px; color:gold; font-size: 1.5em; min-height: 1.5em;"></h3>
@@ -148,14 +169,14 @@
 
     <div id="overlay-espera" class="overlay-msg" style="background: rgba(5, 19, 26, 0.98);">
         <h1 style="color: orange; margin:0; font-size: 4em;">⚠️</h1>
-        <h2 style="color: white; margin: 10px 0;">FALTAN JUGADORES</h2>
-        <p style="color:#ccc; font-size: 1.2em;">Se requieren mínimo 2 jugadores.</p>
-        
-        <div style="margin: 20px 0; font-size: 1.5em; color: #ff5252; font-weight:bold;">
+        <h2 id="espera-titulo" style="color: white; margin: 10px 0;">FALTAN JUGADORES</h2>
+        <p id="espera-texto" style="color:#ccc; font-size: 1.2em;">Se requieren mínimo 2 jugadores.</p>
+
+        <div id="espera-timer-box" style="margin: 20px 0; font-size: 1.5em; color: #ff5252; font-weight:bold;">
             Cierre de sala en: <span id="cancel-timer" style="color: white; font-size: 1.2em;">--</span>s
         </div>
 
-        <p style="color: gold; font-size:0.9em; margin-bottom: 30px;">
+        <p id="espera-nota" style="color: gold; font-size:0.9em; margin-bottom: 30px;">
             Si el tiempo termina, el dinero se reembolsa automáticamente.
         </p>
         
@@ -170,6 +191,46 @@
         <p style="color:#ccc;">No ingresaron suficientes jugadores.</p>
         <h3 style="color:gold;">Tu dinero ha sido reembolsado.</h3>
         <button class="btn-pay" onclick="location.reload()">VOLVER AL INICIO</button>
+    </div>
+
+    <!-- PANEL ADMINISTRADOR (solo visible para el admin) -->
+    <div id="panel-admin">
+        <div class="admin-card">
+            <h2>⚙️ Panel Admin</h2>
+
+            <h3>Configuración</h3>
+            <label for="cfg-costo">Valor del cartón ($)</label>
+            <input type="number" id="cfg-costo" min="1" step="1" inputmode="numeric">
+            <div class="admin-nota">Solo se puede cambiar cuando no hay jugadores en la sala.</div>
+
+            <label for="cfg-casa">Ganancia de la casa (%)</label>
+            <input type="number" id="cfg-casa" min="0" max="100" step="1" inputmode="decimal">
+            <div class="admin-nota">El resto del pozo es el premio del ganador. Se fija al iniciar cada partida.</div>
+
+            <label for="cfg-modo">Inicio del juego</label>
+            <select id="cfg-modo">
+                <option value="AUTO">Automático (inicia solo con 2+ jugadores)</option>
+                <option value="MANUAL">Manual (yo le doy INICIAR)</option>
+            </select>
+
+            <button class="admin-btn verde" onclick="guardarConfigAdmin()">💾 GUARDAR CONFIGURACIÓN</button>
+
+            <h3>Sala actual</h3>
+            <div class="admin-resumen">
+                Estado: <b id="adm-fase">--</b><br>
+                Jugadores: <b id="adm-jugadores">0</b><br>
+                Pozo total: <b id="adm-pozo">$0</b><br>
+                Premio ganador: <b id="adm-premio">$0</b><br>
+                Ganancia casa: <b id="adm-casa">$0</b>
+            </div>
+
+            <button id="adm-btn-iniciar" class="admin-btn verde" onclick="adminIniciarJuego()" disabled>▶️ INICIAR JUEGO</button>
+            <div id="adm-nota-iniciar" class="admin-nota" style="text-align:center;"></div>
+
+            <button id="adm-btn-cancelar" class="admin-btn rojo" onclick="adminCancelarSala()" disabled>⛔ CANCELAR SALA Y REEMBOLSAR</button>
+
+            <button class="admin-btn gris" onclick="cerrarPanelAdmin()">CERRAR</button>
+        </div>
     </div>
 
     <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
@@ -2524,7 +2585,36 @@
         let soyElMaestro = false;
         let intervaloTimer = null;
         
-        const COSTO = 500;
+        // === CONFIGURACIÓN DEL ADMINISTRADOR ===
+        const ADMIN_EMAIL = 'jorgemanuelp92@hotmail.com';
+        const MIN_JUGADORES = 2;
+        // Valores por defecto (se reemplazan por lo que guarde el admin en Firebase: bingo_config)
+        let config = { costo: 500, porcentajeCasa: 20, modoInicio: 'AUTO' };
+        let estadoActual = null;     // último bingo_estado recibido
+        let jugadoresActual = {};    // último bingo_jugadores recibido
+        let miPagado = 0;            // lo que YO pagué por mi cartón (para reembolsos)
+
+        function esAdmin() {
+            return !!(usuario && usuario.email && usuario.email.toLowerCase() === ADMIN_EMAIL);
+        }
+        // % de la casa: el fijado en la partida en curso, o el de la configuración
+        function pctCasa() {
+            if (estadoActual && typeof estadoActual.porcentajeCasa === 'number') return estadoActual.porcentajeCasa;
+            return config.porcentajeCasa;
+        }
+        // Pozo = suma de lo que pagó cada jugador
+        function calcularPozo(jugs) {
+            let total = 0;
+            Object.values(jugs || {}).forEach(p => {
+                total += (typeof p.pagado === 'number') ? p.pagado : config.costo;
+            });
+            return total;
+        }
+        function calcularPremio(pozo, pct) {
+            return Math.floor(pozo * (1 - pct / 100));
+        }
+        function dinero(n) { return "$" + Number(n || 0).toLocaleString(); }
+
         const TIEMPO_CIERRE_SALA = 60; // segundos
         const TIEMPO_ESPERA_INICIO = 15; // segundos para iniciar
         const TIEMPO_ENTRE_BALOTAS = 7000; // 7 segundos
@@ -2544,6 +2634,17 @@
                     saldo = s.val() ? (s.val().saldo || 0) : 0;
                     document.getElementById('miSaldo').innerText = "$ " + saldo.toLocaleString();
                 });
+
+                if (esAdmin()) document.getElementById('btn-admin').style.display = 'inline-block';
+
+                // Cargar configuración antes de permitir comprar
+                try {
+                    const cSnap = await db.ref('bingo_config').get();
+                    aplicarConfig(cSnap.val());
+                } catch (e) { console.warn("No se pudo leer bingo_config, usando valores por defecto", e); }
+                db.ref('bingo_config').on('value', s => aplicarConfig(s.val()));
+
+                escucharJugadores();
 
                 await verificarSiYaEstabaJugando();
                 
@@ -2568,6 +2669,7 @@
             if (snap.exists()) {
                 const data = snap.val();
                 miCarton = data.carton;
+                miPagado = (typeof data.pagado === 'number') ? data.pagado : config.costo;
                 dibujarMiCarton(miCarton);
                 
                 document.getElementById('pantalla-pago').style.display = 'none';
@@ -2606,23 +2708,31 @@
 
                     // 1. Si no hay estado, crearlo
                     if (!estado) {
-                        await db.ref('bingo_estado').set({ 
-                            fase: 'INSUFICIENTE', 
-                            cancelTimestamp: Date.now() + (TIEMPO_CIERRE_SALA * 1000) 
-                        });
+                        const nuevo = { fase: 'INSUFICIENTE' };
+                        if (config.modoInicio !== 'MANUAL') nuevo.cancelTimestamp = Date.now() + (TIEMPO_CIERRE_SALA * 1000);
+                        await db.ref('bingo_estado').set(nuevo);
                         continue;
                     }
 
-                    // 2. FASE: INSUFICIENTE (Esperando jugadores)
-                    if (estado.fase === 'INSUFICIENTE') {
-                        if (!estado.cancelTimestamp) { 
+                    // 2a. FASE: INSUFICIENTE en modo MANUAL -> no hay cierre automático,
+                    //     el juego espera a que el admin presione INICIAR
+                    if (estado.fase === 'INSUFICIENTE' && config.modoInicio === 'MANUAL') {
+                        if (estado.cancelTimestamp) {
+                            await db.ref('bingo_estado').update({ cancelTimestamp: null });
+                        }
+                        await new Promise(r => setTimeout(r, 1000));
+                    }
+
+                    // 2b. FASE: INSUFICIENTE en modo AUTOMÁTICO (Esperando jugadores)
+                    else if (estado.fase === 'INSUFICIENTE') {
+                        if (!estado.cancelTimestamp) {
                             await db.ref('bingo_estado').update({ cancelTimestamp: Date.now() + (TIEMPO_CIERRE_SALA * 1000) }); 
                         }
 
                         const jugSnap = await db.ref('bingo_jugadores').get();
                         const num = jugSnap.exists() ? jugSnap.numChildren() : 0;
 
-                        if (num >= 2) {
+                        if (num >= MIN_JUGADORES) {
                             await db.ref('bingo_estado').update({
                                 fase: 'ESPERA',
                                 startTimestamp: Date.now() + (TIEMPO_ESPERA_INICIO * 1000)
@@ -2650,6 +2760,7 @@
                             await db.ref('bingo_estado').update({
                                 fase: 'JUGANDO',
                                 patron: fig,
+                                porcentajeCasa: config.porcentajeCasa, // se congela para esta partida
                                 historial: [],
                                 ultima: null,
                                 ganador: null,
@@ -2710,7 +2821,10 @@
         function escucharEstado() {
             db.ref('bingo_estado').on('value', snap => {
                 const st = snap.val();
-                
+                estadoActual = st;
+                actualizarPremioUI();
+                actualizarPanelAdmin();
+
                 // === REINICIO AUTOMÁTICO DE INTERFAZ ===
             if(!st) {
                 if (intervaloTimer) clearInterval(intervaloTimer);
@@ -2734,34 +2848,19 @@
                 return;
             }
 
-                // A. JUGADORES EN SALA
-                db.ref('bingo_jugadores').on('value', js => {
-                    const n = js ? js.numChildren() : 0;
-                    document.getElementById('contador-jugadores').innerText = "Jugadores en sala: " + n;
-                    const total = n * COSTO;
-                    const premio = total * 0.80;
-                    document.getElementById('pozo-acumulado').innerText = "$" + premio.toLocaleString();
-                    document.getElementById('dash-premio').innerText = "$" + premio.toLocaleString();
-
-                    const lista = document.getElementById('lista-jugadores');
-                    lista.innerHTML = ""; 
-                    if(js) {
-                        js.forEach(childSnapshot => {
-                            const p = childSnapshot.val();
-                            const li = document.createElement('li');
-                            li.className = 'player-item';
-                            if(childSnapshot.key === usuario.uid) li.classList.add('me');
-                            li.innerText = p.nombre;
-                            lista.appendChild(li);
-                        });
-                    }
-                });
+                // (Los jugadores en sala se escuchan una sola vez en escucharJugadores())
 
                 // B. MANEJO DE FASES
                 if (st.fase === 'INSUFICIENTE') {
                     if(intervaloTimer) clearInterval(intervaloTimer);
+                    actualizarTextosEspera();
 
                     const actualizarConteo = () => {
+                        const elStatus = document.getElementById('msg-status');
+                        if (config.modoInicio === 'MANUAL') {
+                            if (elStatus) elStatus.innerText = "⏸️ Esperando que el administrador inicie el juego";
+                            return;
+                        }
                         const ahora = Date.now();
                         const fin = st.cancelTimestamp || (ahora + 60000); 
                         const restantes = Math.max(0, Math.ceil((fin - ahora) / 1000));
@@ -2850,13 +2949,16 @@
                 }
 
                 else if (st.fase === 'CANCELADO') {
+                    if(intervaloTimer) clearInterval(intervaloTimer);
                     if(miCarton) {
                         document.getElementById('overlay-espera').style.display = 'none';
                         document.getElementById('overlay-cancelado').style.display = 'flex';
-                        
-                        db.ref('usuarios/'+usuario.uid+'/saldo').transaction(s => (s||0) + COSTO);
-                        db.ref('bingo_jugadores/'+usuario.uid).remove();
+
+                        const reembolso = miPagado || config.costo;
                         miCarton = null;
+                        miPagado = 0;
+                        db.ref('usuarios/'+usuario.uid+'/saldo').transaction(s => (s||0) + reembolso);
+                        db.ref('bingo_jugadores/'+usuario.uid).remove();
                     } else {
                          document.getElementById('msg-status').innerHTML = "<span style='color:red'>⛔ Sala cancelada</span>";
                          document.getElementById('btn-comprar').disabled = true;
@@ -2902,20 +3004,23 @@
         function comprarCarton() {
             if (miCarton) return; 
 
-            if(saldo < COSTO) return alert("Saldo insuficiente");
+            const precio = config.costo;
+            if(saldo < precio) return alert("Saldo insuficiente");
             if(cartones.length === 0) return alert("Error: No hay cartones cargados.");
 
             const btn = document.getElementById('btn-comprar');
             btn.disabled = true;
             btn.innerText = "ESPERANDO...";
 
-            db.ref('usuarios/'+usuario.uid).update({ saldo: saldo - COSTO });
+            db.ref('usuarios/'+usuario.uid).update({ saldo: saldo - precio });
             const c = cartones[Math.floor(Math.random() * cartones.length)];
             miCarton = c;
+            miPagado = precio;
 
             db.ref('bingo_jugadores/'+usuario.uid).set({
                 nombre: usuario.email.split('@')[0],
-                carton: c
+                carton: c,
+                pagado: precio
             }).then(() => {
                 dibujarMiCarton(c);
             });
@@ -2923,7 +3028,8 @@
 
         async function salirYReembolsar() {
             if(!miCarton) return;
-            await db.ref('usuarios/'+usuario.uid+'/saldo').transaction(s => (s||0) + COSTO);
+            const reembolso = miPagado || config.costo;
+            await db.ref('usuarios/'+usuario.uid+'/saldo').transaction(s => (s||0) + reembolso);
             await db.ref('bingo_jugadores/'+usuario.uid).remove();
             miCarton = null;
             location.reload(); 
@@ -2948,8 +3054,9 @@
 
             if(esValido) {
                 const snapJugadores = await db.ref('bingo_jugadores').get();
-                const total = snapJugadores.numChildren() * COSTO;
-                const premioNeto = total * 0.80; 
+                const total = calcularPozo(snapJugadores.val());
+                const pct = (typeof st.porcentajeCasa === 'number') ? st.porcentajeCasa : config.porcentajeCasa;
+                const premioNeto = calcularPremio(total, pct);
 
                 await db.ref('bingo_estado/ganador').transaction(ganadorActual => {
                     if (ganadorActual) return;
@@ -2968,6 +3075,169 @@
                 if(navigator.vibrate) navigator.vibrate([100, 50, 100]);
                 alert("❌ BINGO INCORRECTO");
             }
+        }
+
+        // 7b. JUGADORES, CONFIGURACIÓN Y PANEL ADMIN
+        function escucharJugadores() {
+            db.ref('bingo_jugadores').on('value', js => {
+                jugadoresActual = js.val() || {};
+                const n = js.numChildren();
+                document.getElementById('contador-jugadores').innerText = "Jugadores en sala: " + n;
+
+                const lista = document.getElementById('lista-jugadores');
+                lista.innerHTML = "";
+                js.forEach(childSnapshot => {
+                    const p = childSnapshot.val();
+                    const li = document.createElement('li');
+                    li.className = 'player-item';
+                    if(childSnapshot.key === usuario.uid) li.classList.add('me');
+                    li.innerText = p.nombre;
+                    lista.appendChild(li);
+                });
+
+                actualizarPremioUI();
+                actualizarPanelAdmin();
+            });
+        }
+
+        function actualizarPremioUI() {
+            const premio = calcularPremio(calcularPozo(jugadoresActual), pctCasa());
+            document.getElementById('pozo-acumulado').innerText = dinero(premio);
+            document.getElementById('dash-premio').innerText = dinero(premio);
+        }
+
+        function aplicarConfig(val) {
+            if (val) {
+                const costo = parseInt(val.costo, 10);
+                const pct = parseFloat(val.porcentajeCasa);
+                config = {
+                    costo: (costo > 0) ? costo : 500,
+                    porcentajeCasa: (pct >= 0 && pct <= 100) ? pct : 20,
+                    modoInicio: (val.modoInicio === 'MANUAL') ? 'MANUAL' : 'AUTO'
+                };
+            }
+            document.getElementById('lbl-costo').innerText = dinero(config.costo);
+            document.getElementById('lbl-modo-desc').innerText =
+                config.modoInicio === 'MANUAL' ? "Inicio manual (lo inicia el administrador)" : "Inicio automático";
+            actualizarTextosEspera();
+            actualizarPremioUI();
+            actualizarPanelAdmin();
+        }
+
+        function actualizarTextosEspera() {
+            const manual = config.modoInicio === 'MANUAL';
+            document.getElementById('espera-titulo').innerText = manual ? "ESPERANDO INICIO" : "FALTAN JUGADORES";
+            document.getElementById('espera-texto').innerText = manual
+                ? "El administrador iniciará el juego cuando estén todos."
+                : "Se requieren mínimo " + MIN_JUGADORES + " jugadores.";
+            document.getElementById('espera-timer-box').style.display = manual ? 'none' : 'block';
+            document.getElementById('espera-nota').innerText = manual
+                ? "Puedes salir antes de que inicie y se te devuelve tu dinero."
+                : "Si el tiempo termina, el dinero se reembolsa automáticamente.";
+        }
+
+        function abrirPanelAdmin() {
+            if (!esAdmin()) return;
+            document.getElementById('cfg-costo').value = config.costo;
+            document.getElementById('cfg-casa').value = config.porcentajeCasa;
+            document.getElementById('cfg-modo').value = config.modoInicio;
+            actualizarPanelAdmin();
+            document.getElementById('panel-admin').style.display = 'flex';
+        }
+
+        function cerrarPanelAdmin() {
+            document.getElementById('panel-admin').style.display = 'none';
+        }
+
+        function actualizarPanelAdmin() {
+            if (!esAdmin()) return;
+            const nombresFase = {
+                INSUFICIENTE: 'Esperando jugadores', ESPERA: 'Cuenta regresiva',
+                JUGANDO: 'En juego', GANADOR: 'Hay ganador', CANCELADO: 'Cancelada'
+            };
+            const fase = estadoActual ? estadoActual.fase : null;
+            const n = Object.keys(jugadoresActual).length;
+            const pozo = calcularPozo(jugadoresActual);
+            const premio = calcularPremio(pozo, pctCasa());
+
+            document.getElementById('adm-fase').innerText = fase ? (nombresFase[fase] || fase) : 'Sala vacía';
+            document.getElementById('adm-jugadores').innerText = n;
+            document.getElementById('adm-pozo').innerText = dinero(pozo);
+            document.getElementById('adm-premio').innerText = dinero(premio);
+            document.getElementById('adm-casa').innerText = dinero(pozo - premio);
+
+            const btnIniciar = document.getElementById('adm-btn-iniciar');
+            const nota = document.getElementById('adm-nota-iniciar');
+            if (config.modoInicio !== 'MANUAL') {
+                btnIniciar.style.display = 'none';
+                nota.innerText = "Modo automático: el juego inicia solo cuando hay " + MIN_JUGADORES + "+ jugadores.";
+            } else {
+                btnIniciar.style.display = 'block';
+                const puede = fase === 'INSUFICIENTE' && n >= MIN_JUGADORES;
+                btnIniciar.disabled = !puede;
+                if (fase !== 'INSUFICIENTE' && fase) nota.innerText = "Ya hay una partida en curso.";
+                else if (n < MIN_JUGADORES) nota.innerText = "Faltan jugadores (mínimo " + MIN_JUGADORES + ").";
+                else nota.innerText = "Listo para iniciar con " + n + " jugadores.";
+            }
+
+            document.getElementById('adm-btn-cancelar').disabled =
+                !((fase === 'INSUFICIENTE' || fase === 'ESPERA') && n > 0);
+        }
+
+        async function guardarConfigAdmin() {
+            if (!esAdmin()) return;
+            const costo = parseInt(document.getElementById('cfg-costo').value, 10);
+            const pct = parseFloat(document.getElementById('cfg-casa').value);
+            const modo = document.getElementById('cfg-modo').value === 'MANUAL' ? 'MANUAL' : 'AUTO';
+
+            if (!(costo > 0)) return alert("El valor del cartón debe ser mayor a 0.");
+            if (isNaN(pct) || pct < 0 || pct > 100) return alert("La ganancia de la casa debe estar entre 0 y 100%.");
+
+            const hayJugadores = Object.keys(jugadoresActual).length > 0;
+            if (hayJugadores && costo !== config.costo) {
+                return alert("No puedes cambiar el valor del cartón mientras hay jugadores en la sala. Espera a que termine la partida.");
+            }
+
+            try {
+                await db.ref('bingo_config').set({
+                    costo: costo,
+                    porcentajeCasa: pct,
+                    modoInicio: modo,
+                    actualizadoPor: usuario.email,
+                    actualizado: Date.now()
+                });
+                alert("✅ Configuración guardada");
+            } catch (e) {
+                console.error(e);
+                alert("❌ No se pudo guardar. Revisa las reglas de Firebase (permiso denegado).");
+            }
+        }
+
+        async function adminIniciarJuego() {
+            if (!esAdmin()) return;
+            const st = (await db.ref('bingo_estado').get()).val();
+            if (!st || st.fase !== 'INSUFICIENTE') return alert("No se puede iniciar ahora.");
+            const n = (await db.ref('bingo_jugadores').get()).numChildren();
+            if (n < MIN_JUGADORES) return alert("Se necesitan mínimo " + MIN_JUGADORES + " jugadores.");
+            if (!confirm("¿Iniciar el juego con " + n + " jugadores?")) return;
+
+            await db.ref('bingo_estado').update({
+                fase: 'ESPERA',
+                startTimestamp: Date.now() + (TIEMPO_ESPERA_INICIO * 1000),
+                cancelTimestamp: null
+            });
+            cerrarPanelAdmin();
+        }
+
+        async function adminCancelarSala() {
+            if (!esAdmin()) return;
+            const st = (await db.ref('bingo_estado').get()).val();
+            if (!st || (st.fase !== 'INSUFICIENTE' && st.fase !== 'ESPERA')) {
+                return alert("Solo se puede cancelar antes de que empiecen a salir balotas.");
+            }
+            if (!confirm("¿Cancelar la sala? A cada jugador se le devuelve lo que pagó.")) return;
+            await db.ref('bingo_estado').update({ fase: 'CANCELADO' });
+            cerrarPanelAdmin();
         }
 
         // 8. AUXILIARES
