@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Ruleta Casino</title>
+    <style>
+        /* ESTILO DE PAÑO DE CASINO */
+        body { 
+            background-color: #0b3518; 
+            color: white; font-family: 'Segoe UI', sans-serif; text-align: center; margin: 0; padding-bottom: 120px; 
+            user-select: none;
+            overflow-x: hidden; /* Evitar scroll lateral */
+        }
+        
+        /* HEADER */
+        .top-bar { background: #000; padding: 10px 15px; display: flex; justify-content: space-between; border-bottom: 3px solid gold; position: sticky; top:0; z-index: 100; box-shadow: 0 2px 10px black; }
+        .saldo { color: #00ff00; font-family: monospace; font-size: 1.3em; font-weight: bold; }
+
+        /* --- ZONA VISUAL DE LA RULETA (ANIMACIÓN) --- */
+        .ruleta-container {
+            position: relative;
+            width: 280px; height: 280px;
+            margin: 20px auto;
+            border-radius: 50%;
+            border: 8px solid #d4af37; /* Marco dorado */
+            box-shadow: 0 0 20px rgba(0,0,0,0.8);
+            background: #222;
+            overflow: hidden;
+        }
+
+        /* La imagen de la ruleta que gira */
+        .ruleta-img {
+            width: 100%; height: 100%;
+            background-image: url('ruleta.jpg'); /* <--- AQUÍ VA TU IMAGEN */
+            background-size: cover;
+            background-position: center;
+            border-radius: 50%;
+            transition: transform 4s cubic-bezier(0.1, 0.7, 0.1, 1);
+        }
+
+        /* Clase para cuando está girando infinito */
+        .girando {
+            animation: rotar 0.5s linear infinite;
+        }
+
+        @keyframes rotar {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        /* EL NÚMERO GANADOR EN EL CENTRO */
+        .centro-ganador {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            width: 90px; height: 90px;
+            background: radial-gradient(circle, #000, #222);
+            border: 4px solid gold;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 2.5em; font-weight: 900;
+            box-shadow: 0 0 15px black;
+            z-index: 10;
+        }
+        .text-verde { color: #2e7d32; text-shadow: 0 0 5px #2e7d32; }
+        .text-rojo { color: #ff4d4d; text-shadow: 0 0 5px #ff4d4d; }
+        .text-negro { color: white; text-shadow: 0 0 5px white; }
+
+        /* --- MESA DE APUESTAS --- */
+        .mesa-contenedor {
+            max-width: 450px; margin: 0 auto; padding: 10px;
+            background: rgba(0,0,0,0.3); border-radius: 15px;
+            border: 2px solid #d4af37;
+        }
+
+        .casilla-apuesta { 
+            position: relative; padding: 18px 5px; font-weight: 900; font-size: 1.3em; 
+            cursor: pointer; border: 1px solid rgba(255,215,0,0.3);
+            display: flex; align-items: center; justify-content: center;
+            text-shadow: 1px 1px 2px black;
+        }
+        .casilla-apuesta:active { filter: brightness(1.2); }
+
+        .tablero-grid { display: grid; grid-template-columns: repeat(3, 1fr); }
+        .c-rojo { background: #a61c1c; }
+        .c-negro { background: #1a1a1a; }
+        .c-verde { background: #1e5c23; grid-column: span 3; border-bottom: 2px solid gold; }
+        .externas-grid { display: flex; border-top: 3px solid gold; }
+        .btn-ext { flex: 1; padding: 20px; font-size: 1.1em; font-weight: bold; }
+
+        /* LA FICHA (CÍRCULO DORADO) */
+        .casilla-apuesta::after {
+            content: "$1k"; position: absolute; top: 50%; left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            width: 35px; height: 35px;
+            background: radial-gradient(circle, #ffd700, #daa520);
+            border: 2px dashed #b8860b; border-radius: 50%;
+            color: black; font-size: 11px; font-weight: bold;
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: 3px 3px 10px rgba(0,0,0,0.7);
+            transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            pointer-events: none;
+        }
+        .casilla-apuesta.con-ficha::after { transform: translate(-50%, -50%) scale(1); }
+
+        /* BARRA INFERIOR */
+        .barra-confirmar {
+            position: fixed; bottom: 0; left: 0; width: 100%;
+            background: rgba(0,0,0,0.95); padding: 15px;
+            border-top: 3px solid gold; display: flex; flex-direction: column; gap: 10px;
+            transition: transform 0.3s; transform: translateY(100%); z-index: 200;
+        }
+        .barra-confirmar.visible { transform: translateY(0); }
+        .resumen-apuesta { color: gold; font-weight: bold; }
+        .btn-confirmar {
+            background: linear-gradient(45deg, #28a745, #1e7e34);
+            color: white; border: none; padding: 15px; border-radius: 10px;
+            font-size: 1.2em; font-weight: bold; width: 90%; margin: 0 auto;
+            box-shadow: 0 0 15px #28a745; animation: latidoBtn 1.5s infinite;
+        }
+        @keyframes latidoBtn { 0% {transform:scale(1);} 50% {transform:scale(1.03);} 100% {transform:scale(1);} }
+
+        /* AVISO DE GANANCIA */
+        #aviso-win {
+            position: fixed; top: 40%; left: 50%; transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.9); border: 4px solid #00ff00; padding: 20px;
+            border-radius: 20px; z-index: 300; display: none; animation: popIn 0.5s;
+        }
+        @keyframes popIn { from{transform:translate(-50%,-50%) scale(0);} to{transform:translate(-50%,-50%) scale(1);} }
+
+    </style>
+</head>
+<body>
+
+    <div class="top-bar">
+        <div class="saldo" id="miSaldo">...</div>
+        <button onclick="location.href='index.html'" style="background:#333; color:white; border:none; padding:8px 15px; border-radius:5px;">Salir</button>
+    </div>
+
+    <div class="ruleta-container">
+        <div id="disco-ruleta" class="ruleta-img"></div>
+        <div id="centro-resultado" class="centro-ganador">--</div>
+    </div>
+    
+    <p style="font-size:0.8em; color:gold; margin-bottom: 10px;">👇 TOCA LOS NÚMEROS PARA APOSTAR 👇</p>
+
+    <div class="mesa-contenedor">
+        <div class="tablero-grid" id="grid-numeros"></div>
+        <div class="externas-grid">
+            <div class="casilla-apuesta btn-ext c-rojo" id="btn-rojo" onclick="toggleFicha('color', 'rojo', this)">ROJO</div>
+            <div class="casilla-apuesta btn-ext c-negro" id="btn-negro" onclick="toggleFicha('color', 'negro', this)">NEGRO</div>
+        </div>
+    </div>
+
+    <div id="barra-confirmacion" class="barra-confirmar">
+        <div class="resumen-apuesta">Total a apostar: $<span id="total-pendiente">0</span></div>
+        <button class="btn-confirmar" onclick="confirmarApuestasAhora()">✅ JUGAR FICHAS</button>
+    </div>
+
+    <div id="aviso-win">
+        <h1 style="color:#00ff00; margin:0;">¡GANASTE!</h1>
+        <h2 style="color:white; margin:5px;">+$<span id="txt-ganancia">0</span></h2>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+
+    <script>
+        // CONFIGURACIÓN (Tus credenciales)
+        const firebaseConfig = {
+            apiKey: "AIzaSyB4a3J_fGDd-r99EKT929bmB_Y08TJ3t2g",
+            authDomain: "casino-familia.firebaseapp.com",
+            databaseURL: "https://casino-familia-default-rtdb.firebaseio.com",
+            projectId: "casino-familia",
+            storageBucket: "casino-familia.firebasestorage.app",
+            messagingSenderId: "390973825874",
+            appId: "1:390973825874:web:ddc9f9d0d64bebf9c2908b",
+            measurementId: "G-HM3NRTZYT9"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+        const auth = firebase.auth();
+
+        let usuario = null;
+        let saldo = 0;
+        const VALOR_FICHA = 1000;
+        let juegoAbierto = true;
+        let apuestasPendientes = {}; 
+        let ultimoNumeroVisto = null;
+
+        const rojos = [1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36];
+
+        // 1. GENERAR TABLERO
+        const grid = document.getElementById('grid-numeros');
+        let cero = document.createElement('div');
+        cero.className = 'casilla-apuesta c-verde'; cero.innerText = "0";
+        cero.onclick = function() { toggleFicha('numero', 0, this); };
+        grid.appendChild(cero);
+        
+        for(let i=1; i<=36; i++) {
+            let div = document.createElement('div');
+            let colorClass = rojos.includes(i) ? 'c-rojo' : 'c-negro';
+            div.className = `casilla-apuesta ${colorClass}`; div.innerText = i;
+            div.onclick = function() { toggleFicha('numero', i, this); };
+            grid.appendChild(div);
+        }
+
+        // 2. SESIÓN
+        auth.onAuthStateChanged(u => {
+            if(u) {
+                usuario = u;
+                db.ref('usuarios/'+u.uid).on('value', s => {
+                    let nuevoSaldo = s.val().saldo || 0;
+                    
+                    // Detectar si gané dinero (si el saldo subió de repente)
+                    if(nuevoSaldo > saldo && saldo > 0) {
+                        mostrarPremio(nuevoSaldo - saldo);
+                    }
+                    saldo = nuevoSaldo;
+                    document.getElementById('miSaldo').innerText = "$ " + new Intl.NumberFormat().format(saldo);
+                });
+            } else location.href="index.html";
+        });
+
+        // 3. ANIMACIÓN Y RESULTADOS
+        const disco = document.getElementById('disco-ruleta');
+        const centro = document.getElementById('centro-resultado');
+
+        db.ref('estado_ruleta').on('value', snap => {
+            const data = snap.val();
+            if(!data) return;
+
+            juegoAbierto = data.abierto;
+
+            // Si el número cambió, activar animación
+            if(data.ultimoNumero !== undefined && data.ultimoNumero !== ultimoNumeroVisto) {
+                ultimoNumeroVisto = data.ultimoNumero;
+                
+                // 1. Empezar a girar
+                disco.classList.add('girando');
+                centro.innerText = "?";
+                centro.style.color = "gold";
+                
+                // 2. Esperar 3 segundos (Suspenso)
+                setTimeout(() => {
+                    // 3. Frenar y mostrar número
+                    disco.classList.remove('girando');
+                    centro.innerText = data.ultimoNumero;
+                    
+                    // Colorear el número
+                    if(data.ultimoNumero === 0) centro.className = "centro-ganador text-verde";
+                    else if(rojos.includes(data.ultimoNumero)) centro.className = "centro-ganador text-rojo";
+                    else centro.className = "centro-ganador text-negro";
+
+                    // Feedback sonido
+                    if(window.speechSynthesis) window.speechSynthesis.speak(new SpeechSynthesisUtterance(data.ultimoNumero.toString()));
+
+                }, 3000); // 3 segundos de giro
+            }
+            
+            // Gestionar UI de apuestas
+            if(!juegoAbierto) {
+                document.getElementById('barra-confirmacion').classList.remove('visible');
+                if(Object.keys(apuestasPendientes).length > 0) {
+                    limpiarFichasVisuales();
+                    alert("Apuestas cerradas por el Admin.");
+                }
+            }
+        });
+
+        function mostrarPremio(monto) {
+            const aviso = document.getElementById('aviso-win');
+            document.getElementById('txt-ganancia').innerText = new Intl.NumberFormat().format(monto);
+            aviso.style.display = 'block';
+            setTimeout(() => { aviso.style.display = 'none'; }, 4000);
+        }
+
+        // --- LÓGICA DE FICHAS ---
+        function toggleFicha(tipo, valor, elementoHTML) {
+            if(!juegoAbierto) return;
+            const claveId = `${tipo}-${valor}`;
+
+            if(apuestasPendientes[claveId]) {
+                delete apuestasPendientes[claveId];
+                elementoHTML.classList.remove('con-ficha');
+                if(navigator.vibrate) navigator.vibrate(50);
+            } else {
+                let totalActual = Object.keys(apuestasPendientes).length * VALOR_FICHA;
+                if(saldo < totalActual + VALOR_FICHA) return alert("Saldo insuficiente");
+
+                apuestasPendientes[claveId] = { tipo: tipo, valor: valor, elem: elementoHTML };
+                elementoHTML.classList.add('con-ficha');
+                if(navigator.vibrate) navigator.vibrate([50, 30, 50]);
+            }
+            actualizarBarra();
+        }
+
+        function actualizarBarra() {
+            const cant = Object.keys(apuestasPendientes).length;
+            const barra = document.getElementById('barra-confirmacion');
+            if(cant > 0) {
+                barra.classList.add('visible');
+                document.getElementById('total-pendiente').innerText = new Intl.NumberFormat().format(cant * VALOR_FICHA);
+            } else {
+                barra.classList.remove('visible');
+            }
+        }
+
+        function confirmarApuestasAhora() {
+            if(!juegoAbierto) return alert("Mesa cerrada.");
+            const cant = Object.keys(apuestasPendientes).length;
+            const costo = cant * VALOR_FICHA;
+            if(cant === 0) return;
+            if(saldo < costo) return alert("Sin saldo.");
+
+            db.ref('usuarios/'+usuario.uid).update({ saldo: saldo - costo });
+
+            for(const key in apuestasPendientes) {
+                const a = apuestasPendientes[key];
+                db.ref('apuestas_mesa').push({
+                    uid: usuario.uid,
+                    nombre: usuario.email.split('@')[0],
+                    tipo: a.tipo,
+                    seleccion: a.valor,
+                    monto: VALOR_FICHA
+                });
+            }
+            limpiarFichasVisuales();
+            alert("✅ ¡Apuestas Confirmadas!");
+        }
+
+        function limpiarFichasVisuales() {
+            for(const key in apuestasPendientes) { apuestasPendientes[key].elem.classList.remove('con-ficha'); }
+            apuestasPendientes = {};
+            actualizarBarra();
+        }
+
+    </script>
+</body>
+</html>

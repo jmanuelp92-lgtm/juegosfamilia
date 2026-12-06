@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>ADMIN - RULETA AUTO</title>
+    <style>
+        body { background: #111; color: white; font-family: sans-serif; display: flex; height: 100vh; margin: 0; }
+        .panel-izq { flex: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; border-right: 1px solid #333; }
+        .panel-der { flex: 1; background: #1a1a1a; padding: 10px; overflow-y: auto; }
+        .wheel-container { width: 200px; height: 200px; border-radius: 50%; border: 10px solid gold; display: flex; align-items: center; justify-content: center; font-size: 3em; font-weight: bold; background: #333; margin-bottom: 20px;}
+        
+        button { padding: 15px; font-size: 1.1em; font-weight: bold; cursor: pointer; border: none; border-radius: 5px; margin: 5px; width: 80%; }
+        .btn-girar { background: #28a745; color: white; }
+        .btn-cerrar { background: #d32f2f; color: white; }
+        .btn-auto { background: #007bff; color: white; border: 2px solid white; animation: pulse 2s infinite; }
+        .apuesta-item { background: #333; padding: 5px; margin-bottom: 5px; border-radius: 4px; display: flex; justify-content: space-between; }
+        
+        /* Barra de tiempo */
+        #barra-tiempo { width: 0%; height: 10px; background: #00ff00; transition: width 1s linear; margin-bottom: 20px; }
+        .contenedor-barra { width: 80%; background: #444; height: 10px; border-radius: 5px; overflow: hidden; margin-top: 10px; display: none; }
+    </style>
+</head>
+<body>
+
+    <div class="panel-izq">
+        <h1 style="color:gold">RULETA MASTER</h1>
+        <div id="ruleta" class="wheel-container">--</div>
+        
+        <div id="controles-manuales">
+            <button class="btn-cerrar" onclick="cerrarApuestas()">1. NO VA MÁS</button>
+            <button class="btn-girar" onclick="girarRuleta()">2. GIRAR Y PAGAR</button>
+            <button onclick="limpiarMesa()" style="background:#555; color:white;">3. LIMPIAR MESA</button>
+        </div>
+
+        <hr style="width:80%; border-color:#333;">
+
+        <button class="btn-auto" onclick="toggleAuto()" id="btn-auto-toggle">⚡ ACTIVAR MODO AUTOMÁTICO</button>
+        
+        <div class="contenedor-barra" id="box-barra"><div id="barra-tiempo"></div></div>
+        <h2 id="estado-txt" style="color:cyan;">Manual</h2>
+    </div>
+
+    <div class="panel-der">
+        <h3>💰 APUESTAS (<span id="count-apuestas">0</span>)</h3>
+        <div id="lista-apuestas"></div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+
+    <script>
+        const firebaseConfig = { apiKey: "AIzaSyB4a3J_fGDd-r99EKT929bmB_Y08TJ3t2g", authDomain: "casino-familia.firebaseapp.com", databaseURL: "https://casino-familia-default-rtdb.firebaseio.com", projectId: "casino-familia", storageBucket: "casino-familia.firebasestorage.app", messagingSenderId: "390973825874", appId: "1:390973825874:web:ddc9f9d0d64bebf9c2908b", measurementId: "G-HM3NRTZYT9" };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+        const auth = firebase.auth();
+        auth.signInWithEmailAndPassword("jorgemanuelp92@hotmail.com", "Jorge123+");
+
+        let apuestas = [];
+        const rojos = [1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36];
+        
+        // VARIABLES AUTO
+        let modoAuto = false;
+        let temporizador = null;
+        let tiempoRestante = 0;
+        const TIEMPO_APUESTAS = 20; // Segundos para apostar
+
+        // ESCUCHAR APUESTAS
+        db.ref('apuestas_mesa').on('child_added', s => {
+            const a = s.val();
+            apuestas.push(a);
+            document.getElementById('count-apuestas').innerText = apuestas.length;
+            const div = document.getElementById('lista-apuestas');
+            let color = a.tipo === 'numero' ? '#fff' : (a.seleccion==='rojo'?'#ff4d4d':'#777');
+            div.innerHTML += `<div class="apuesta-item" style="border-left:5px solid ${color}"><span>${a.nombre}</span><b>${a.seleccion}</b><span>$${a.monto}</span></div>`;
+        });
+
+        // --- LÓGICA MANUAL ---
+        function cerrarApuestas() {
+            db.ref('estado_ruleta/abierto').set(false);
+            if(window.speechSynthesis) window.speechSynthesis.speak(new SpeechSynthesisUtterance("No va más"));
+        }
+
+        function girarRuleta() {
+            const ganador = Math.floor(Math.random() * 37);
+            animarYPagos(ganador);
+        }
+
+        function limpiarMesa() {
+            db.ref('apuestas_mesa').remove();
+            db.ref('estado_ruleta/abierto').set(true);
+            document.getElementById('lista-apuestas').innerHTML = "";
+            apuestas = [];
+            document.getElementById('count-apuestas').innerText = "0";
+            document.getElementById('ruleta').innerText = "--";
+            document.getElementById('ruleta').style.background = "#333";
+        }
+
+        function animarYPagos(ganador) {
+            const wheel = document.getElementById('ruleta');
+            let i = 0;
+            let interval = setInterval(() => {
+                wheel.innerText = Math.floor(Math.random()*37);
+                i++;
+                if(i > 20) {
+                    clearInterval(interval);
+                    wheel.innerText = ganador;
+                    let color = (ganador===0)?'green':(rojos.includes(ganador)?'#d32f2f':'#222');
+                    wheel.style.background = color;
+                    procesarPagos(ganador);
+                }
+            }, 100);
+        }
+
+        function procesarPagos(num) {
+            let colorGanador = (num===0)?'verde':(rojos.includes(num)?'rojo':'negro');
+            db.ref('estado_ruleta').update({ ultimoNumero: num });
+
+            apuestas.forEach(a => {
+                let premio = 0;
+                if(a.tipo === 'numero' && a.seleccion == num) premio = a.monto * 36;
+                else if(a.tipo === 'color' && a.seleccion == colorGanador) premio = a.monto * 2;
+
+                if(premio > 0) {
+                    db.ref('usuarios/'+a.uid+'/saldo').transaction(s => (s||0) + premio);
+                }
+            });
+            
+            // SI ESTÁ EN AUTO, REINICIAR CICLO DESPUÉS DE 5 SEG
+            if(modoAuto) {
+                document.getElementById('estado-txt').innerText = "Pagando premios...";
+                setTimeout(() => {
+                    iniciarCicloAuto();
+                }, 5000);
+            }
+        }
+
+        // --- LÓGICA AUTOMÁTICA ---
+        function toggleAuto() {
+            modoAuto = !modoAuto;
+            const btn = document.getElementById('btn-auto-toggle');
+            const manualDiv = document.getElementById('controles-manuales');
+            const barraBox = document.getElementById('box-barra');
+            
+            if(modoAuto) {
+                btn.innerText = "⛔ DETENER AUTOMÁTICO";
+                btn.style.background = "red";
+                manualDiv.style.opacity = "0.5";
+                manualDiv.style.pointerEvents = "none";
+                barraBox.style.display = "block";
+                iniciarCicloAuto();
+            } else {
+                btn.innerText = "⚡ ACTIVAR MODO AUTOMÁTICO";
+                btn.style.background = "#007bff";
+                manualDiv.style.opacity = "1";
+                manualDiv.style.pointerEvents = "all";
+                barraBox.style.display = "none";
+                document.getElementById('estado-txt').innerText = "Manual";
+                clearTimeout(temporizador);
+            }
+        }
+
+        function iniciarCicloAuto() {
+            if(!modoAuto) return;
+            
+            // 1. Limpiar mesa y abrir apuestas
+            limpiarMesa(); 
+            document.getElementById('estado-txt').innerText = "⏳ Apuestas Abiertas";
+            
+            // 2. Cuenta regresiva visual
+            let timeLeft = TIEMPO_APUESTAS;
+            const barra = document.getElementById('barra-tiempo');
+            barra.style.width = "100%";
+            barra.style.transition = `width ${TIEMPO_APUESTAS}s linear`;
+            
+            // Forzar reflow para que la animación reinicie
+            setTimeout(() => { barra.style.width = "0%"; }, 100);
+
+            // 3. Programar el cierre
+            temporizador = setTimeout(() => {
+                if(!modoAuto) return;
+                cerrarApuestas();
+                document.getElementById('estado-txt').innerText = "🔒 No va más - Girando...";
+                
+                setTimeout(() => {
+                    if(!modoAuto) return;
+                    girarRuleta(); // Esto dispara la animación y luego los pagos, y luego el reinicio
+                }, 1000);
+
+            }, TIEMPO_APUESTAS * 1000);
+        }
+
+    </script>
+</body>
+</html>

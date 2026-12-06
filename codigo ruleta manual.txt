@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>ADMIN - RULETA</title>
+    <style>
+        body { background: #111; color: white; font-family: sans-serif; display: flex; height: 100vh; margin: 0; }
+        .panel-izq { flex: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; border-right: 1px solid #333; }
+        .panel-der { flex: 1; background: #1a1a1a; padding: 10px; overflow-y: auto; }
+
+        /* RULETA VISUAL */
+        .wheel-container { position: relative; width: 300px; height: 300px; border-radius: 50%; border: 10px solid gold; overflow: hidden; transition: transform 4s cubic-bezier(0.1, 0.7, 0.1, 1); background: #333; display: flex; align-items: center; justify-content: center; font-size: 5em; font-weight: bold; }
+        
+        /* BOTONES */
+        button { padding: 15px 30px; font-size: 1.2em; font-weight: bold; cursor: pointer; border: none; border-radius: 5px; margin: 10px; }
+        .btn-girar { background: #28a745; color: white; }
+        .btn-cerrar { background: #d32f2f; color: white; }
+        .btn-pagar { background: gold; color: black; display: none; }
+
+        /* APUESTAS */
+        .apuesta-item { background: #333; padding: 5px; margin-bottom: 5px; border-radius: 4px; display: flex; justify-content: space-between; }
+    </style>
+</head>
+<body>
+
+    <div class="panel-izq">
+        <h1 style="color:gold">RULETA CASINO</h1>
+        
+        <div id="ruleta" class="wheel-container">--</div>
+        
+        <div style="margin-top: 30px;">
+            <button class="btn-cerrar" onclick="cerrarApuestas()">1. NO VA MÁS</button>
+            <button class="btn-girar" onclick="girarRuleta()">2. GIRAR</button>
+        </div>
+        <div id="resultado-texto" style="font-size: 1.5em; margin-top: 10px;">Esperando...</div>
+    </div>
+
+    <div class="panel-der">
+        <h3>💰 APUESTAS EN MESA</h3>
+        <div id="lista-apuestas"></div>
+        <button onclick="limpiarMesa()" style="width:100%; background:#555; color:white; margin-top:20px;">LIMPIAR MESA</button>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+
+    <script>
+        // CONFIGURACIÓN (Mismas credenciales)
+        const firebaseConfig = {
+            apiKey: "AIzaSyB4a3J_fGDd-r99EKT929bmB_Y08TJ3t2g",
+            authDomain: "casino-familia.firebaseapp.com",
+            databaseURL: "https://casino-familia-default-rtdb.firebaseio.com",
+            projectId: "casino-familia",
+            storageBucket: "casino-familia.firebasestorage.app",
+            messagingSenderId: "390973825874",
+            appId: "1:390973825874:web:ddc9f9d0d64bebf9c2908b",
+            measurementId: "G-HM3NRTZYT9"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+        const auth = firebase.auth();
+
+        // LOGIN ADMIN
+        auth.signInWithEmailAndPassword("jorgemanuelp92@hotmail.com", "Jorge123+");
+
+        let apuestasActuales = [];
+        const rojos = [1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36];
+
+        // 1. ESCUCHAR APUESTAS
+        db.ref('apuestas_mesa').on('child_added', s => {
+            const a = s.val();
+            apuestasActuales.push(a);
+            
+            const div = document.getElementById('lista-apuestas');
+            let desc = a.tipo === 'numero' ? `N° ${a.seleccion}` : a.seleccion.toUpperCase();
+            let color = a.tipo === 'numero' ? '#fff' : (a.seleccion==='rojo'?'#ff4d4d':'#777');
+            
+            div.innerHTML += `
+                <div class="apuesta-item" style="border-left: 5px solid ${color}">
+                    <span>${a.nombre}</span>
+                    <b>${desc}</b>
+                    <span>$${a.monto}</span>
+                </div>`;
+        });
+
+        // 2. CERRAR APUESTAS
+        function cerrarApuestas() {
+            db.ref('estado_ruleta/abierto').set(false);
+            // Audio
+            if(window.speechSynthesis) window.speechSynthesis.speak(new SpeechSynthesisUtterance("No va más"));
+        }
+
+        // 3. GIRAR
+        function girarRuleta() {
+            // Generar número
+            const ganador = Math.floor(Math.random() * 37); // 0 a 36
+            
+            // Animación CSS simple
+            const wheel = document.getElementById('ruleta');
+            wheel.style.transition = "transform 0.1s linear";
+            let angle = 0;
+            let interval = setInterval(() => {
+                angle += 30;
+                wheel.style.transform = `rotate(${angle}deg)`;
+                wheel.innerText = Math.floor(Math.random()*36);
+            }, 50);
+
+            // Parar animación y mostrar resultado
+            setTimeout(() => {
+                clearInterval(interval);
+                wheel.style.transition = "none";
+                wheel.style.transform = "rotate(0deg)";
+                wheel.innerText = ganador;
+                
+                // Color
+                let color = (ganador === 0) ? 'green' : (rojos.includes(ganador) ? '#d32f2f' : '#222');
+                wheel.style.background = color;
+                
+                procesarPagos(ganador);
+            }, 3000);
+        }
+
+        // 4. PAGAR GANADORES
+        function procesarPagos(numGanador) {
+            let colorGanador = (numGanador===0)?'verde':(rojos.includes(numGanador)?'rojo':'negro');
+            let reporte = `Salió: ${numGanador} (${colorGanador.toUpperCase()})<br>`;
+            
+            db.ref('estado_ruleta').update({ ultimoNumero: numGanador });
+
+            apuestasActuales.forEach(apuesta => {
+                let gano = false;
+                let premio = 0;
+
+                // Reglas de Pago
+                if(apuesta.tipo === 'numero' && apuesta.seleccion == numGanador) {
+                    gano = true;
+                    premio = apuesta.monto * 36; // Paga pleno 35:1 + la base
+                } else if(apuesta.tipo === 'color' && apuesta.seleccion == colorGanador) {
+                    gano = true;
+                    premio = apuesta.monto * 2; // Paga color 1:1 + la base
+                }
+
+                if(gano) {
+                    // Pagar en Firebase
+                    db.ref('usuarios/'+apuesta.uid+'/saldo').transaction(saldoActual => {
+                        return (saldoActual || 0) + premio;
+                    });
+                    reporte += `✅ ${apuesta.nombre} ganó $${premio}<br>`;
+                }
+            });
+
+            document.getElementById('resultado-texto').innerHTML = reporte;
+        }
+
+        function limpiarMesa() {
+            db.ref('apuestas_mesa').remove();
+            db.ref('estado_ruleta/abierto').set(true); // Abrir apuestas de nuevo
+            document.getElementById('lista-apuestas').innerHTML = "";
+            apuestasActuales = [];
+            document.getElementById('ruleta').innerText = "--";
+            document.getElementById('ruleta').style.background = "#333";
+            document.getElementById('resultado-texto').innerText = "Apuestas Abiertas";
+            
+            if(window.speechSynthesis) window.speechSynthesis.speak(new SpeechSynthesisUtterance("Hagan sus apuestas"));
+        }
+
+    </script>
+</body>
+</html>
