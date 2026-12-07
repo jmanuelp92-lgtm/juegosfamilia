@@ -3,12 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Ajedrez Online</title>
-    
-    <link rel="stylesheet" href="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.css">
-    <script src="https://code.jquery.com/jquery-3.5.1.min.js"></script>
-    <script src="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.js"></script>
+    <title>Ajedrez Online 3D</title>
+
     <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 
     <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
@@ -22,6 +21,7 @@
             margin: 0; padding: 0;
             display: flex; flex-direction: column; align-items: center;
             min-height: 100vh;
+            -webkit-tap-highlight-color: transparent;
         }
 
         /* HEADER */
@@ -32,14 +32,14 @@
         }
         .btn-salir { color: #aaa; text-decoration: none; border: 1px solid #333; padding: 5px 10px; border-radius: 4px; }
 
-        /* LOBBY (PANTALLA DE INGRESO) */
+        /* LOBBY */
         #lobby-screen {
             display: flex; flex-direction: column; align-items: center; justify-content: center;
-            height: 80vh; width: 90%; max-width: 400px;
+            min-height: 80vh; width: 90%; max-width: 400px;
         }
         .lobby-box {
             background: #222; padding: 30px; border-radius: 15px; border: 1px solid #444;
-            width: 100%; text-align: center;
+            width: 100%; text-align: center; box-sizing: border-box;
         }
         input {
             width: 80%; padding: 10px; margin: 10px 0; text-align: center;
@@ -49,29 +49,59 @@
         .btn-main {
             background: #FFD700; color: black; border: none; padding: 12px 30px;
             font-size: 1em; font-weight: bold; border-radius: 25px; cursor: pointer;
-            margin: 5px; width: 100%;
+            margin: 5px 0; width: 100%;
         }
         .btn-sec { background: #333; color: white; border: 1px solid #555; }
-        
-        /* BOTÓN ROBOT */
-        .btn-bot { 
-            background: #2c3e50; color: #3498db; border: 2px solid #3498db; 
-            margin-bottom: 20px; 
+        .btn-bot {
+            background: #2c3e50; color: #3498db; border: 2px solid #3498db;
+            margin-bottom: 20px;
         }
 
-        /* TABLERO DE JUEGO */
-        #game-screen { display: none; flex-direction: column; align-items: center; width: 100%; margin-top: 20px; }
-        
-        #board { width: 90vw; max-width: 400px; margin: 0 auto; }
-        
+        /* SELECTOR DE DIFICULTAD */
+        #dificultad-box { display: none; margin-bottom: 20px; }
+        #dificultad-box p { margin: 0 0 10px 0; color: #3498db; font-weight: bold; }
+        .btn-nivel {
+            display: flex; align-items: center; justify-content: space-between;
+            background: #1b2631; color: white; border: 2px solid #34495e;
+            text-align: left; padding: 12px 20px;
+        }
+        .btn-nivel small { font-weight: normal; color: #aaa; font-size: 0.8em; }
+        .btn-nivel.facil  { border-color: #2ecc71; }
+        .btn-nivel.medio  { border-color: #f1c40f; }
+        .btn-nivel.dificil{ border-color: #e74c3c; }
+        .link-volver { color: #888; font-size: 0.9em; margin-top: 8px; cursor: pointer; text-decoration: underline; display: inline-block; }
+
+        /* JUEGO */
+        #game-screen { display: none; flex-direction: column; align-items: center; width: 100%; margin-top: 15px; }
+
+        #board {
+            width: 96vw; max-width: 520px;
+            height: 96vw; max-height: 520px;
+            margin: 0 auto; border-radius: 12px; overflow: hidden;
+            background: radial-gradient(circle at 50% 40%, #3a3a3a, #111);
+            position: relative;
+        }
+        #board canvas { display: block; }
+        #cargando {
+            position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+            color: #888;
+        }
+
         .status-panel {
-            margin-bottom: 15px; text-align: center;
-            background: #222; padding: 10px; border-radius: 10px; width: 90%; max-width: 400px;
+            margin-bottom: 12px; text-align: center;
+            background: #222; padding: 10px; border-radius: 10px; width: 90%; max-width: 500px; box-sizing: border-box;
         }
         .room-code { color: #FFD700; font-weight: bold; font-size: 1.2em; letter-spacing: 2px; }
         .turn-indicator { margin-top: 5px; font-weight: bold; font-size: 1.1em; }
 
-        /* MODAL DE VICTORIA */
+        .controles { display: flex; gap: 10px; margin-top: 12px; width: 90%; max-width: 500px; }
+        .controles button {
+            flex: 1; background: #2a2a2a; color: #ddd; border: 1px solid #444;
+            padding: 10px; border-radius: 20px; font-size: 0.95em; cursor: pointer;
+        }
+        .ayuda { color: #777; font-size: 0.85em; margin-top: 10px; text-align: center; padding: 0 10px; }
+
+        /* MODAL FINAL */
         #win-modal {
             position: fixed; top: 0; left: 0; width: 100%; height: 100%;
             background: rgba(0,0,0,0.85); z-index: 1000;
@@ -87,7 +117,6 @@
         .win-msg { color: #fff; font-size: 1.2em; margin: 10px 0 30px 0; }
 
         @keyframes bounce { 0%, 20%, 50%, 80%, 100% {transform: translateY(0);} 40% {transform: translateY(-20px);} 60% {transform: translateY(-10px);} }
-
     </style>
 </head>
 <body>
@@ -100,13 +129,27 @@
     <div id="lobby-screen">
         <div class="lobby-box">
             <h2 style="color:#FFD700">SALA DE JUEGO</h2>
-            
-            <button class="btn-main btn-bot" onclick="jugarContraRobot()">JUGAR SOLO VS ROBOT 🤖</button>
-            
+
+            <button id="btn-robot" class="btn-main btn-bot" onclick="mostrarDificultad()">JUGAR SOLO VS ROBOT 🤖</button>
+
+            <div id="dificultad-box">
+                <p>Elige la dificultad del robot</p>
+                <button class="btn-main btn-nivel facil" onclick="jugarContraRobot('facil')">
+                    <span>🙂 FÁCIL</span><small>Para aprender</small>
+                </button>
+                <button class="btn-main btn-nivel medio" onclick="jugarContraRobot('medio')">
+                    <span>😐 MEDIO</span><small>Piensa un poco</small>
+                </button>
+                <button class="btn-main btn-nivel dificil" onclick="jugarContraRobot('dificil')">
+                    <span>😈 DIFÍCIL</span><small>No perdona errores</small>
+                </button>
+                <span class="link-volver" onclick="ocultarDificultad()">Volver</span>
+            </div>
+
             <p>O juega con un amigo:</p>
-            
+
             <button class="btn-main" onclick="crearMesa()">CREAR MESA</button>
-            
+
             <div style="margin: 20px 0; border-top: 1px solid #444; position: relative;">
                 <span style="position: absolute; top:-12px; left:45%; background:#222; padding:0 5px; color:#777;">Ó</span>
             </div>
@@ -121,12 +164,17 @@
             <div>MESA: <span id="display-code" class="room-code">LOCAL</span></div>
             <div id="status-msg" class="turn-indicator">Tu turno</div>
         </div>
-        <div id="board"></div>
+        <div id="board"><div id="cargando">Cargando tablero 3D...</div></div>
+        <div class="controles">
+            <button onclick="centrarVista()">🎥 Centrar vista</button>
+            <button id="btn-nueva" onclick="location.reload()">🔄 Nueva partida</button>
+        </div>
+        <div class="ayuda">Toca una ficha y luego la casilla a donde quieres moverla.<br>Arrastra con el dedo para girar el tablero.</div>
     </div>
 
     <div id="win-modal">
         <div class="win-box">
-            <div class="trophy">🏆</div>
+            <div id="modal-icon" class="trophy">🏆</div>
             <h2 id="modal-title" class="win-title">¡VICTORIA!</h2>
             <p id="modal-msg" class="win-msg">Las Blancas ganan</p>
             <button class="btn-main" onclick="location.reload()">JUGAR DE NUEVO</button>
@@ -134,7 +182,9 @@
     </div>
 
     <script>
-        // --- CONFIGURACIÓN FIREBASE ---
+        // =====================================================
+        //  CONFIGURACIÓN FIREBASE
+        // =====================================================
         const firebaseConfig = {
             apiKey: "AIzaSyB4a3J_fGDd-r99EKT929bmB_Y08TJ3t2g",
             authDomain: "casino-familia.firebaseapp.com",
@@ -144,53 +194,746 @@
             messagingSenderId: "390973825874",
             appId: "1:390973825874:web:ddc9f9d0d64bebf9c2908b"
         };
-        try { firebase.initializeApp(firebaseConfig); } catch(e) {}
-        const db = firebase.database();
+        var db = null;
+        try { firebase.initializeApp(firebaseConfig); db = firebase.database(); } catch(e) { console.warn('Firebase no disponible', e); }
 
-        // --- VARIABLES GLOBALES ---
-        var board = null;
+        // =====================================================
+        //  VARIABLES GLOBALES
+        // =====================================================
         var game = new Chess();
         var roomId = null;
-        var playerColor = 'w'; 
-        var isVsBot = false; 
+        var playerColor = 'w';
+        var isVsBot = false;
+        var nivelBot = 'medio';
+        var botPensando = false;
+        var animando = false;
+        var seleccion = null;        // casilla seleccionada, ej. 'e2'
+        var movimientosValidos = []; // movimientos de la ficha seleccionada
+        var ultimoMov = null;        // {from, to}
+        var partidaTerminada = false;
 
-        // --- MODO ROBOT ---
-        function jugarContraRobot() {
+        var NOMBRE_NIVEL = { facil: 'Fácil', medio: 'Medio', dificil: 'Difícil' };
+
+        // =====================================================
+        //  MOTOR DEL ROBOT (minimax con poda alfa-beta)
+        //  Se ejecuta en un Web Worker para que el 3D no se congele.
+        // =====================================================
+        function AIEngine() {
+            var VAL = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 0 };
+            var MATE = 100000;
+            // Tablas de posición (vista de blancas, índice 0 = a8)
+            var PST = {
+                p: [0,0,0,0,0,0,0,0, 50,50,50,50,50,50,50,50, 10,10,20,30,30,20,10,10, 5,5,10,25,25,10,5,5,
+                    0,0,0,20,20,0,0,0, 5,-5,-10,0,0,-10,-5,5, 5,10,10,-20,-20,10,10,5, 0,0,0,0,0,0,0,0],
+                n: [-50,-40,-30,-30,-30,-30,-40,-50, -40,-20,0,0,0,0,-20,-40, -30,0,10,15,15,10,0,-30, -30,5,15,20,20,15,5,-30,
+                    -30,0,15,20,20,15,0,-30, -30,5,10,15,15,10,5,-30, -40,-20,0,5,5,0,-20,-40, -50,-40,-30,-30,-30,-30,-40,-50],
+                b: [-20,-10,-10,-10,-10,-10,-10,-20, -10,0,0,0,0,0,0,-10, -10,0,5,10,10,5,0,-10, -10,5,5,10,10,5,5,-10,
+                    -10,0,10,10,10,10,0,-10, -10,10,10,10,10,10,10,-10, -10,5,0,0,0,0,5,-10, -20,-10,-10,-10,-10,-10,-10,-20],
+                r: [0,0,0,0,0,0,0,0, 5,10,10,10,10,10,10,5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5,
+                    -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, 0,0,0,5,5,0,0,0],
+                q: [-20,-10,-10,-5,-5,-10,-10,-20, -10,0,0,0,0,0,0,-10, -10,0,5,5,5,5,0,-10, -5,0,5,5,5,5,0,-5,
+                    0,0,5,5,5,5,0,-5, -10,5,5,5,5,5,0,-10, -10,0,5,0,0,0,0,-10, -20,-10,-10,-5,-5,-10,-10,-20],
+                k: [-30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30,
+                    -20,-30,-30,-40,-40,-30,-30,-20, -10,-20,-20,-20,-20,-20,-20,-10, 20,20,0,0,0,0,20,20, 20,30,10,0,0,10,30,20]
+            };
+
+            function evaluar(g) {
+                var b = g.board(), s = 0;
+                for (var r = 0; r < 8; r++) for (var c = 0; c < 8; c++) {
+                    var p = b[r][c];
+                    if (!p) continue;
+                    var idx = p.color === 'w' ? r * 8 + c : (7 - r) * 8 + c;
+                    var v = VAL[p.type] + PST[p.type][idx];
+                    s += p.color === 'w' ? v : -v;
+                }
+                return g.turn() === 'w' ? s : -s;
+            }
+
+            function ordenar(moves) {
+                for (var i = 0; i < moves.length; i++) {
+                    var m = moves[i], sc = 0;
+                    if (m.captured) sc += 10 * VAL[m.captured] - VAL[m.piece] + 1000;
+                    if (m.promotion) sc += 800;
+                    m._sc = sc;
+                }
+                moves.sort(function (a, b) { return b._sc - a._sc; });
+                return moves;
+            }
+
+            function tiempo(ctx) {
+                if ((++ctx.nodos & 127) === 0 && Date.now() > ctx.limite) ctx.parar = true;
+                return ctx.parar;
+            }
+
+            function quiesce(g, alfa, beta, qd, ctx) {
+                if (tiempo(ctx)) return 0;
+                var base = evaluar(g);
+                if (base >= beta) return beta;
+                if (base > alfa) alfa = base;
+                if (qd <= 0) return alfa;
+                var moves = g.moves({ verbose: true }).filter(function (m) { return m.captured || m.promotion; });
+                ordenar(moves);
+                for (var i = 0; i < moves.length; i++) {
+                    g.move(moves[i]);
+                    var sc = -quiesce(g, -beta, -alfa, qd - 1, ctx);
+                    g.undo();
+                    if (ctx.parar) return 0;
+                    if (sc >= beta) return beta;
+                    if (sc > alfa) alfa = sc;
+                }
+                return alfa;
+            }
+
+            function buscar(g, prof, alfa, beta, ply, ctx) {
+                if (tiempo(ctx)) return 0;
+                var moves = g.moves({ verbose: true });
+                if (moves.length === 0) return g.in_check() ? -MATE + ply : 0;
+                if (prof <= 0) return ctx.q > 0 ? quiesce(g, alfa, beta, ctx.q, ctx) : evaluar(g);
+                ordenar(moves);
+                for (var i = 0; i < moves.length; i++) {
+                    g.move(moves[i]);
+                    var sc = -buscar(g, prof - 1, -beta, -alfa, ply + 1, ctx);
+                    g.undo();
+                    if (ctx.parar) return 0;
+                    if (sc >= beta) return beta;
+                    if (sc > alfa) alfa = sc;
+                }
+                return alfa;
+            }
+
+            function limpio(m) { return { from: m.from, to: m.to, promotion: m.promotion || 'q' }; }
+
+            function elegir(fen, nivel) {
+                var g = new Chess(fen);
+                var moves = g.moves({ verbose: true });
+                if (moves.length === 0) return null;
+
+                var cfg = {
+                    facil:   { prof: 1, q: 0, ruido: 120, azar: 0.45, ms: 400 },
+                    medio:   { prof: 2, q: 2, ruido: 25,  azar: 0,    ms: 1500 },
+                    dificil: { prof: 4, q: 4, ruido: 0,   azar: 0,    ms: 3000 }
+                }[nivel] || { prof: 2, q: 2, ruido: 25, azar: 0, ms: 1500 };
+
+                if (Math.random() < cfg.azar) return limpio(moves[Math.floor(Math.random() * moves.length)]);
+
+                var ctx = { nodos: 0, parar: false, limite: Date.now() + cfg.ms, q: cfg.q };
+                ordenar(moves);
+                var mejor = moves[0];
+
+                for (var d = 1; d <= cfg.prof; d++) {
+                    var mejorD = null, mejorSc = -Infinity, alfa = -Infinity;
+                    var puntajes = [];
+                    for (var i = 0; i < moves.length; i++) {
+                        g.move(moves[i]);
+                        var sc = -buscar(g, d - 1, -Infinity, -alfa + cfg.ruido, 1, ctx);
+                        g.undo();
+                        if (ctx.parar) break;
+                        sc += (Math.random() * 2 - 1) * cfg.ruido;
+                        puntajes.push({ m: moves[i], sc: sc });
+                        if (sc > mejorSc) { mejorSc = sc; mejorD = moves[i]; }
+                        if (sc > alfa) alfa = sc;
+                    }
+                    if (ctx.parar) {
+                        // Iteración incompleta: solo la usamos si ya superó al mejor anterior
+                        if (mejorD && mejorD === moves[0]) mejor = mejorD;
+                        break;
+                    }
+                    mejor = mejorD;
+                    // El mejor va primero en la siguiente vuelta
+                    puntajes.sort(function (a, b) { return b.sc - a.sc; });
+                    moves = puntajes.map(function (p) { return p.m; });
+                    if (mejorSc > MATE - 100) break; // ya encontró mate
+                }
+                return limpio(mejor);
+            }
+
+            return { elegir: elegir };
+        }
+
+        // Crear el worker (si falla, se usa el hilo principal)
+        var aiWorker = null, aiCallback = null, aiLocal = null;
+        try {
+            var src = "importScripts('https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js');\n" +
+                      AIEngine.toString() +
+                      "\nvar motor = AIEngine();\nself.onmessage = function(e){ self.postMessage(motor.elegir(e.data.fen, e.data.nivel)); };";
+            aiWorker = new Worker(URL.createObjectURL(new Blob([src], { type: 'application/javascript' })));
+            aiWorker.onmessage = function (e) { var cb = aiCallback; aiCallback = null; if (cb) cb(e.data); };
+            aiWorker.onerror = function (e) {
+                console.warn('Worker falló, usando hilo principal', e);
+                aiWorker = null;
+                if (aiCallback) { var cb = aiCallback; aiCallback = null; pedirMovimientoIA(game.fen(), nivelBot, cb); }
+            };
+        } catch (e) { aiWorker = null; }
+
+        function pedirMovimientoIA(fen, nivel, cb) {
+            if (aiWorker) {
+                aiCallback = cb;
+                aiWorker.postMessage({ fen: fen, nivel: nivel });
+            } else {
+                if (!aiLocal) aiLocal = AIEngine();
+                setTimeout(function () { cb(aiLocal.elegir(fen, nivel)); }, 30);
+            }
+        }
+
+        // =====================================================
+        //  ESCENA 3D (three.js)
+        // =====================================================
+        var renderer, scene, camera, controls, raycaster, pointer;
+        var squareMeshes = [];     // mallas de casillas
+        var pieceMeshes = {};      // casilla -> grupo de ficha
+        var piecesGroup, marcasGroup, estadoGroup;
+        var plantillas = {};       // plantillas de fichas
+        var tweens = [];
+        var matBlanca, matNegra;
+        var escena3DLista = false;
+
+        function sqToXZ(sq) {
+            var f = sq.charCodeAt(0) - 97, r = parseInt(sq[1], 10) - 1;
+            return { x: f - 3.5, z: 3.5 - r };
+        }
+        function nombreCasilla(f, r) { return String.fromCharCode(97 + f) + (r + 1); }
+
+        function iniciar3D() {
+            if (escena3DLista) { ajustarTamano(); return; }
+            var cont = document.getElementById('board');
+            document.getElementById('cargando').style.display = 'none';
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            renderer.outputEncoding = THREE.sRGBEncoding;
+            cont.appendChild(renderer.domElement);
+
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
+
+            // Luces
+            scene.add(new THREE.HemisphereLight(0xffffff, 0x444433, 0.55));
+            var sol = new THREE.DirectionalLight(0xfff4e0, 0.9);
+            sol.position.set(4, 10, 6);
+            sol.castShadow = true;
+            sol.shadow.mapSize.set(1024, 1024);
+            sol.shadow.camera.left = -6; sol.shadow.camera.right = 6;
+            sol.shadow.camera.top = 6; sol.shadow.camera.bottom = -6;
+            sol.shadow.camera.near = 1; sol.shadow.camera.far = 30;
+            sol.shadow.bias = -0.0005;
+            scene.add(sol);
+            var relleno = new THREE.DirectionalLight(0xaaccff, 0.25);
+            relleno.position.set(-6, 5, -4);
+            scene.add(relleno);
+
+            // Tablero
+            var matClara = new THREE.MeshStandardMaterial({ color: 0xf0d9b5, roughness: 0.6 });
+            var matOscura = new THREE.MeshStandardMaterial({ color: 0xa8754f, roughness: 0.6 });
+            var geoCasilla = new THREE.BoxGeometry(1, 0.1, 1);
+            for (var f = 0; f < 8; f++) for (var r = 0; r < 8; r++) {
+                var m = new THREE.Mesh(geoCasilla, (f + r) % 2 === 0 ? matOscura : matClara);
+                var sq = nombreCasilla(f, r), p = sqToXZ(sq);
+                m.position.set(p.x, -0.05, p.z);
+                m.receiveShadow = true;
+                m.userData.square = sq;
+                scene.add(m);
+                squareMeshes.push(m);
+            }
+            // Marco con coordenadas
+            var marco = new THREE.Mesh(new THREE.BoxGeometry(9, 0.32, 9), [
+                new THREE.MeshStandardMaterial({ color: 0x4a2c17, roughness: 0.5 }),
+                new THREE.MeshStandardMaterial({ color: 0x4a2c17, roughness: 0.5 }),
+                new THREE.MeshStandardMaterial({ map: texturaMarco(), roughness: 0.5 }),
+                new THREE.MeshStandardMaterial({ color: 0x4a2c17, roughness: 0.5 }),
+                new THREE.MeshStandardMaterial({ color: 0x4a2c17, roughness: 0.5 }),
+                new THREE.MeshStandardMaterial({ color: 0x4a2c17, roughness: 0.5 })
+            ]);
+            marco.position.y = -0.18;
+            marco.receiveShadow = true;
+            scene.add(marco);
+
+            piecesGroup = new THREE.Group(); scene.add(piecesGroup);
+            marcasGroup = new THREE.Group(); scene.add(marcasGroup);
+            estadoGroup = new THREE.Group(); scene.add(estadoGroup);
+
+            matBlanca = new THREE.MeshStandardMaterial({ color: 0xf5ecd9, roughness: 0.32, metalness: 0.05, side: THREE.DoubleSide });
+            matNegra  = new THREE.MeshStandardMaterial({ color: 0x2a2a2e, roughness: 0.25, metalness: 0.3, side: THREE.DoubleSide });
+            crearPlantillas();
+
+            if (THREE.OrbitControls) {
+                controls = new THREE.OrbitControls(camera, renderer.domElement);
+                controls.enablePan = false;
+                controls.enableDamping = true;
+                controls.dampingFactor = 0.12;
+                controls.minDistance = 8;
+                controls.maxDistance = 20;
+                controls.minPolarAngle = 0.15;
+                controls.maxPolarAngle = Math.PI / 2.3;
+            }
+
+            raycaster = new THREE.Raycaster();
+            pointer = new THREE.Vector2();
+
+            // Tocar (distinguimos toque de arrastre para girar)
+            var inicio = null;
+            renderer.domElement.addEventListener('pointerdown', function (e) {
+                inicio = { x: e.clientX, y: e.clientY, t: Date.now() };
+            });
+            renderer.domElement.addEventListener('pointerup', function (e) {
+                if (!inicio) return;
+                var dx = e.clientX - inicio.x, dy = e.clientY - inicio.y;
+                if (dx * dx + dy * dy < 144) manejarToque(e);
+                inicio = null;
+            });
+
+            window.addEventListener('resize', ajustarTamano);
+            ajustarTamano();
+            centrarVista();
+            escena3DLista = true;
+            animar();
+        }
+
+        function texturaMarco() {
+            var c = document.createElement('canvas'); c.width = c.height = 1024;
+            var x = c.getContext('2d');
+            x.fillStyle = '#4a2c17'; x.fillRect(0, 0, 1024, 1024);
+            var u = 1024 / 9;
+            x.fillStyle = '#e8c89a'; x.font = 'bold ' + Math.round(u * 0.32) + 'px Segoe UI, sans-serif';
+            x.textAlign = 'center'; x.textBaseline = 'middle';
+            for (var i = 0; i < 8; i++) {
+                var letra = String.fromCharCode(97 + i), num = String(i + 1);
+                var px = u * (i + 1);
+                x.fillText(letra, px, 1024 - u * 0.25); // borde de blancas
+                x.save(); x.translate(px, u * 0.25); x.rotate(Math.PI); x.fillText(letra, 0, 0); x.restore();
+                var py = 1024 - u * (i + 1);
+                x.fillText(num, u * 0.25, py);
+                x.save(); x.translate(1024 - u * 0.25, py); x.rotate(Math.PI); x.fillText(num, 0, 0); x.restore();
+            }
+            var t = new THREE.CanvasTexture(c);
+            t.encoding = THREE.sRGBEncoding;
+            t.anisotropy = 4;
+            return t;
+        }
+
+        function ajustarTamano() {
+            if (!renderer) return;
+            var cont = document.getElementById('board');
+            var w = cont.clientWidth, h = cont.clientHeight;
+            renderer.setSize(w, h);
+            camera.aspect = w / h;
+            camera.updateProjectionMatrix();
+        }
+
+        function centrarVista() {
+            if (!camera) return;
+            var lado = playerColor === 'w' ? 1 : -1;
+            camera.position.set(0, 11.8, 9.2 * lado);
+            camera.lookAt(0, 0, 0.3 * lado);
+            if (controls) { controls.target.set(0, 0, 0.3 * lado); controls.update(); }
+        }
+
+        // ---------- Fichas 3D ----------
+        function malla(geo) {
+            var m = new THREE.Mesh(geo);
+            m.castShadow = true; m.receiveShadow = true;
+            return m;
+        }
+        function torno(puntos) {
+            return malla(new THREE.LatheGeometry(puntos.map(function (p) { return new THREE.Vector2(p[0], p[1]); }), 40));
+        }
+        function arco(cx, cy, rx, ry, a0, a1, n) {
+            var out = [];
+            for (var i = 0; i <= n; i++) {
+                var a = a0 + (a1 - a0) * i / n;
+                out.push([Math.max(0, cx + rx * Math.cos(a)), cy + ry * Math.sin(a)]);
+            }
+            return out;
+        }
+        var BASE = [[0, 0], [0.34, 0], [0.34, 0.05], [0.31, 0.08], [0.28, 0.1], [0.3, 0.13], [0.26, 0.16], [0.2, 0.18]];
+
+        function crearPlantillas() {
+            var tipos = {};
+
+            // PEÓN
+            tipos.p = function () {
+                var g = new THREE.Group();
+                g.add(torno(BASE.concat([[0.15, 0.22], [0.11, 0.34], [0.1, 0.4], [0.17, 0.42], [0.17, 0.45], [0.09, 0.47]])
+                    .concat(arco(0, 0.57, 0.13, 0.13, -0.9, Math.PI / 2, 16))));
+                return g;
+            };
+            // TORRE
+            tipos.r = function () {
+                var g = new THREE.Group();
+                g.add(torno(BASE.concat([[0.22, 0.2], [0.18, 0.3], [0.18, 0.56], [0.24, 0.6], [0.24, 0.7], [0, 0.7]])));
+                var geo = new THREE.BoxGeometry(0.1, 0.09, 0.08);
+                for (var i = 0; i < 6; i++) {
+                    var a = i * Math.PI / 3, b = malla(geo);
+                    b.position.set(Math.cos(a) * 0.19, 0.74, Math.sin(a) * 0.19);
+                    b.rotation.y = -a;
+                    g.add(b);
+                }
+                return g;
+            };
+            // ALFIL
+            tipos.b = function () {
+                var g = new THREE.Group();
+                g.add(torno(BASE.concat([[0.15, 0.22], [0.1, 0.38], [0.18, 0.42], [0.18, 0.45], [0.1, 0.47]])
+                    .concat(arco(0, 0.64, 0.15, 0.2, -1.0, Math.PI / 2, 18))));
+                var bola = malla(new THREE.SphereGeometry(0.045, 16, 12));
+                bola.position.y = 0.88;
+                g.add(bola);
+                return g;
+            };
+            // DAMA
+            tipos.q = function () {
+                var g = new THREE.Group();
+                g.add(torno(BASE.concat([[0.21, 0.2], [0.13, 0.42], [0.11, 0.62], [0.19, 0.66], [0.19, 0.69], [0.12, 0.71],
+                    [0.16, 0.84], [0.2, 0.92], [0.15, 0.9], [0, 0.88]])));
+                var geo = new THREE.SphereGeometry(0.035, 12, 10);
+                for (var i = 0; i < 8; i++) {
+                    var a = i * Math.PI / 4, s = malla(geo);
+                    s.position.set(Math.cos(a) * 0.19, 0.94, Math.sin(a) * 0.19);
+                    g.add(s);
+                }
+                var top = malla(new THREE.SphereGeometry(0.065, 16, 12));
+                top.position.y = 0.96;
+                g.add(top);
+                return g;
+            };
+            // REY
+            tipos.k = function () {
+                var g = new THREE.Group();
+                g.add(torno(BASE.concat([[0.22, 0.2], [0.14, 0.42], [0.12, 0.66], [0.2, 0.7], [0.2, 0.73], [0.13, 0.75],
+                    [0.17, 0.9], [0.19, 0.95], [0, 0.97]])));
+                var v = malla(new THREE.BoxGeometry(0.07, 0.26, 0.07)); v.position.y = 1.09; g.add(v);
+                var h = malla(new THREE.BoxGeometry(0.2, 0.07, 0.07)); h.position.y = 1.12; g.add(h);
+                return g;
+            };
+            // CABALLO
+            tipos.n = function () {
+                var g = new THREE.Group();
+                g.add(torno(BASE.concat([[0.25, 0.2], [0.25, 0.23], [0, 0.23]])));
+                var s = new THREE.Shape();
+                s.moveTo(-0.2, 0);
+                s.lineTo(0.18, 0);
+                s.quadraticCurveTo(0.1, 0.12, 0.12, 0.22);
+                s.lineTo(0.15, 0.31);
+                s.lineTo(0.3, 0.35);
+                s.quadraticCurveTo(0.37, 0.4, 0.33, 0.46);
+                s.lineTo(0.2, 0.53);
+                s.quadraticCurveTo(0.12, 0.58, 0.09, 0.62);
+                s.lineTo(0.07, 0.74);
+                s.lineTo(0.0, 0.65);
+                s.quadraticCurveTo(-0.12, 0.62, -0.18, 0.48);
+                s.quadraticCurveTo(-0.26, 0.3, -0.22, 0.12);
+                s.lineTo(-0.2, 0);
+                var geo = new THREE.ExtrudeGeometry(s, { depth: 0.16, bevelEnabled: true, bevelThickness: 0.045, bevelSize: 0.035, bevelSegments: 4, curveSegments: 10 });
+                geo.translate(0, 0, -0.08);
+                var cabeza = malla(geo);
+                cabeza.position.y = 0.2;
+                cabeza.name = 'cabeza';
+                g.add(cabeza);
+                return g;
+            };
+
+            ['p', 'r', 'n', 'b', 'q', 'k'].forEach(function (t) {
+                ['w', 'b'].forEach(function (c) {
+                    var g = tipos[t]();
+                    var mat = c === 'w' ? matBlanca : matNegra;
+                    g.traverse(function (o) { if (o.isMesh) o.material = mat; });
+                    // El caballo mira hacia el rival
+                    if (t === 'n') g.rotation.y = c === 'w' ? Math.PI / 2 : -Math.PI / 2;
+                    g.scale.setScalar(1.12);
+                    plantillas[c + t] = g;
+                });
+            });
+        }
+
+        function crearFicha(pieza, sq) {
+            var g = plantillas[pieza.color + pieza.type].clone();
+            var p = sqToXZ(sq);
+            g.position.set(p.x, 0, p.z);
+            if (pieza.type === 'n') {
+                // Girar el caballo un poco hacia el centro para que se vea su perfil
+                var giro = p.x < 0 ? 0.75 : -0.75;
+                g.rotation.y = pieza.color === 'w' ? Math.PI / 2 - giro : -Math.PI / 2 + giro;
+            }
+            g.userData = { type: pieza.type, color: pieza.color, square: sq };
+            piecesGroup.add(g);
+            pieceMeshes[sq] = g;
+            return g;
+        }
+
+        // Pone las fichas 3D igual que la posición del juego
+        function sincronizarTablero() {
+            if (!escena3DLista) return;
+            var vistos = {};
+            for (var f = 0; f < 8; f++) for (var r = 0; r < 8; r++) {
+                var sq = nombreCasilla(f, r);
+                var pieza = game.get(sq);
+                var m = pieceMeshes[sq];
+                if (pieza && m && m.userData.type === pieza.type && m.userData.color === pieza.color) {
+                    var p = sqToXZ(sq);
+                    m.position.set(p.x, 0, p.z);
+                    m.scale.copy(plantillas[pieza.color + pieza.type].scale);
+                    m.userData.square = sq;
+                    vistos[sq] = true;
+                    continue;
+                }
+                if (m) { piecesGroup.remove(m); delete pieceMeshes[sq]; }
+                if (pieza) { crearFicha(pieza, sq); vistos[sq] = true; }
+            }
+            // Quitar mallas sobrantes
+            piecesGroup.children.slice().forEach(function (m) {
+                if (pieceMeshes[m.userData.square] !== m) piecesGroup.remove(m);
+            });
+            dibujarEstado();
+        }
+
+        // ---------- Animaciones ----------
+        function tweenMover(obj, destino, salto, dur, alTerminar) {
+            tweens.push({ obj: obj, desde: obj.position.clone(), hasta: destino.clone(), salto: salto, dur: dur, t0: performance.now(), fin: alTerminar });
+        }
+        function tweenEncoger(obj, dur, alTerminar) {
+            tweens.push({ obj: obj, encoger: true, escala0: obj.scale.x, dur: dur, t0: performance.now(), fin: alTerminar });
+        }
+        function actualizarTweens(ahora) {
+            for (var i = tweens.length - 1; i >= 0; i--) {
+                var tw = tweens[i];
+                var t = Math.min(1, (ahora - tw.t0) / tw.dur);
+                var e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+                if (tw.encoger) {
+                    tw.obj.scale.setScalar(Math.max(0.001, tw.escala0 * (1 - e)));
+                } else {
+                    tw.obj.position.lerpVectors(tw.desde, tw.hasta, e);
+                    tw.obj.position.y = Math.sin(Math.PI * t) * tw.salto;
+                }
+                if (t >= 1) { tweens.splice(i, 1); if (tw.fin) tw.fin(); }
+            }
+        }
+
+        function animarMovimiento(mov, alTerminar) {
+            if (!escena3DLista) { if (alTerminar) alTerminar(); return; }
+            animando = true;
+            limpiarMarcas();
+            var obj = pieceMeshes[mov.from];
+            if (!obj) { sincronizarTablero(); animando = false; if (alTerminar) alTerminar(); return; }
+
+            // Captura (incluye al paso)
+            var sqCaptura = mov.flags.indexOf('e') !== -1 ? mov.to[0] + mov.from[1] : mov.to;
+            if (mov.captured && pieceMeshes[sqCaptura]) {
+                var victima = pieceMeshes[sqCaptura];
+                delete pieceMeshes[sqCaptura];
+                setTimeout(function () {
+                    tweenEncoger(victima, 250, function () { piecesGroup.remove(victima); });
+                }, 200);
+            }
+            delete pieceMeshes[mov.from];
+            pieceMeshes[mov.to] = obj;
+            obj.userData.square = mov.to;
+
+            var d = sqToXZ(mov.to);
+            var salto = mov.piece === 'n' ? 0.9 : 0.35;
+            var pendientes = 1;
+            function listo() {
+                if (--pendientes > 0) return;
+                sincronizarTablero();   // corrige coronación y cualquier detalle
+                animando = false;
+                if (alTerminar) alTerminar();
+            }
+            tweenMover(obj, new THREE.Vector3(d.x, 0, d.z), salto, 420, listo);
+
+            // Enroque: mover también la torre
+            if (mov.flags.indexOf('k') !== -1 || mov.flags.indexOf('q') !== -1) {
+                var fila = mov.from[1];
+                var corto = mov.flags.indexOf('k') !== -1;
+                var tDesde = (corto ? 'h' : 'a') + fila, tHasta = (corto ? 'f' : 'd') + fila;
+                var torre = pieceMeshes[tDesde];
+                if (torre) {
+                    pendientes++;
+                    delete pieceMeshes[tDesde];
+                    pieceMeshes[tHasta] = torre;
+                    torre.userData.square = tHasta;
+                    var dt = sqToXZ(tHasta);
+                    tweenMover(torre, new THREE.Vector3(dt.x, 0, dt.z), 0.5, 420, listo);
+                }
+            }
+        }
+
+        // ---------- Marcas (selección, movimientos posibles, jaque) ----------
+        var matSel = new THREE.MeshBasicMaterial({ color: 0x00e676, transparent: true, opacity: 0.55, depthWrite: false });
+        var matPunto = new THREE.MeshBasicMaterial({ color: 0x00c853, transparent: true, opacity: 0.8, depthWrite: false });
+        var matAnillo = new THREE.MeshBasicMaterial({ color: 0xff5252, transparent: true, opacity: 0.85, depthWrite: false });
+        var matUltimo = new THREE.MeshBasicMaterial({ color: 0xffeb3b, transparent: true, opacity: 0.35, depthWrite: false });
+        var matJaque = new THREE.MeshBasicMaterial({ color: 0xff1744, transparent: true, opacity: 0.6, depthWrite: false });
+        var geoPlano = new THREE.PlaneGeometry(0.96, 0.96);
+        var geoPunto = new THREE.CircleGeometry(0.14, 24);
+        var geoAnillo = new THREE.RingGeometry(0.36, 0.46, 32);
+
+        function planoEn(sq, geo, mat, y) {
+            var m = new THREE.Mesh(geo, mat);
+            var p = sqToXZ(sq);
+            m.rotation.x = -Math.PI / 2;
+            m.position.set(p.x, y, p.z);
+            m.renderOrder = 2;
+            return m;
+        }
+        function limpiarMarcas() {
+            while (marcasGroup && marcasGroup.children.length) marcasGroup.remove(marcasGroup.children[0]);
+            seleccion = null;
+            movimientosValidos = [];
+        }
+        function dibujarSeleccion() {
+            while (marcasGroup.children.length) marcasGroup.remove(marcasGroup.children[0]);
+            if (!seleccion) return;
+            marcasGroup.add(planoEn(seleccion, geoPlano, matSel, 0.006));
+            movimientosValidos.forEach(function (m) {
+                if (m.captured) marcasGroup.add(planoEn(m.to, geoAnillo, matAnillo, 0.008));
+                else marcasGroup.add(planoEn(m.to, geoPunto, matPunto, 0.008));
+            });
+        }
+        function dibujarEstado() {
+            if (!estadoGroup) return;
+            while (estadoGroup.children.length) estadoGroup.remove(estadoGroup.children[0]);
+            if (ultimoMov) {
+                estadoGroup.add(planoEn(ultimoMov.from, geoPlano, matUltimo, 0.003));
+                estadoGroup.add(planoEn(ultimoMov.to, geoPlano, matUltimo, 0.003));
+            }
+            if (game.in_check()) {
+                var t = game.turn();
+                for (var sq in pieceMeshes) {
+                    var u = pieceMeshes[sq].userData;
+                    if (u.type === 'k' && u.color === t) estadoGroup.add(planoEn(sq, geoPlano, matJaque, 0.004));
+                }
+            }
+        }
+
+        // ---------- Tocar el tablero ----------
+        function casillaTocada(e) {
+            var rect = renderer.domElement.getBoundingClientRect();
+            pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+            pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+            raycaster.setFromCamera(pointer, camera);
+            // Primero las fichas (son altas), luego las casillas
+            var hits = raycaster.intersectObjects(piecesGroup.children, true);
+            for (var i = 0; i < hits.length; i++) {
+                var o = hits[i].object;
+                while (o && !(o.userData && o.userData.square)) o = o.parent;
+                if (o) {
+                    // Si toco una ficha rival y tengo selección, cuenta como su casilla (captura)
+                    return o.userData.square;
+                }
+            }
+            hits = raycaster.intersectObjects(squareMeshes, false);
+            return hits.length ? hits[0].object.userData.square : null;
+        }
+
+        function esMiTurno() {
+            if (partidaTerminada || game.game_over() || botPensando || animando) return false;
+            return game.turn() === playerColor;
+        }
+
+        function manejarToque(e) {
+            var sq = casillaTocada(e);
+            if (!sq) { limpiarMarcas(); return; }
+            if (!esMiTurno()) return;
+
+            // ¿Es un destino válido de la ficha seleccionada?
+            if (seleccion) {
+                var destino = movimientosValidos.filter(function (m) { return m.to === sq; })[0];
+                if (destino) { hacerMovimiento(destino.from, destino.to); return; }
+            }
+            var pieza = game.get(sq);
+            if (pieza && pieza.color === playerColor) {
+                if (seleccion === sq) { limpiarMarcas(); return; }
+                seleccion = sq;
+                movimientosValidos = game.moves({ square: sq, verbose: true });
+                dibujarSeleccion();
+                if (navigator.vibrate) navigator.vibrate(20);
+            } else {
+                limpiarMarcas();
+            }
+        }
+
+        function hacerMovimiento(from, to) {
+            var mov = game.move({ from: from, to: to, promotion: 'q' });
+            if (!mov) { limpiarMarcas(); return; }
+            ultimoMov = { from: mov.from, to: mov.to };
+
+            if (!isVsBot && db) {
+                db.ref('ajedrez/' + roomId).update({ fen: game.fen() });
+            }
+            animarMovimiento(mov, function () {
+                updateStatus();
+                if (isVsBot && !game.game_over()) turnoRobot();
+            });
+            updateStatus();
+        }
+
+        function animar() {
+            requestAnimationFrame(animar);
+            actualizarTweens(performance.now());
+            if (controls) controls.update();
+            renderer.render(scene, camera);
+        }
+
+        // =====================================================
+        //  MODO ROBOT
+        // =====================================================
+        function mostrarDificultad() {
+            document.getElementById('btn-robot').style.display = 'none';
+            document.getElementById('dificultad-box').style.display = 'block';
+        }
+        function ocultarDificultad() {
+            document.getElementById('btn-robot').style.display = 'block';
+            document.getElementById('dificultad-box').style.display = 'none';
+        }
+
+        function jugarContraRobot(nivel) {
             isVsBot = true;
+            nivelBot = nivel;
             roomId = "ROBOT";
-            playerColor = 'w'; 
+            playerColor = 'w';
             game = new Chess();
-            
+
             document.getElementById('lobby-screen').style.display = 'none';
             document.getElementById('game-screen').style.display = 'flex';
-            document.getElementById('display-code').innerText = "🤖 VS CPU";
-            
-            iniciarTablero();
+            document.getElementById('display-code').innerText = "🤖 VS CPU · " + NOMBRE_NIVEL[nivel];
+
+            iniciar3D();
+            sincronizarTablero();
             updateStatus();
         }
 
-        // Lógica del Robot
-        function hacerMovimientoRobot() {
-            if (game.game_over()) return;
-
-            var possibleMoves = game.moves();
-            if (possibleMoves.length === 0) return;
-
-            var randomIdx = Math.floor(Math.random() * possibleMoves.length);
-            game.move(possibleMoves[randomIdx]);
-            
-            board.position(game.fen());
+        function turnoRobot() {
+            botPensando = true;
             updateStatus();
+            var inicio = Date.now();
+            pedirMovimientoIA(game.fen(), nivelBot, function (m) {
+                var espera = Math.max(0, 600 - (Date.now() - inicio)); // pausa natural
+                setTimeout(function () {
+                    botPensando = false;
+                    if (!m) { updateStatus(); return; }
+                    var mov = game.move(m);
+                    if (!mov) { // por seguridad: jugada al azar
+                        var todas = game.moves();
+                        mov = game.move(todas[Math.floor(Math.random() * todas.length)]);
+                    }
+                    ultimoMov = { from: mov.from, to: mov.to };
+                    animarMovimiento(mov, updateStatus);
+                    updateStatus();
+                }, espera);
+            });
         }
 
-        // --- MODO MULTIJUGADOR ---
+        // =====================================================
+        //  MODO MULTIJUGADOR
+        // =====================================================
         function crearMesa() {
+            if (!db) return alert("No hay conexión con el servidor.");
             isVsBot = false;
             roomId = Math.floor(1000 + Math.random() * 9000).toString();
-            playerColor = 'w'; 
+            playerColor = 'w';
 
             db.ref('ajedrez/' + roomId).set({
-                fen: 'start', 
+                fen: 'start',
                 creado: Date.now(),
                 estado: 'esperando'
             });
@@ -200,15 +943,16 @@
         }
 
         function unirseMesa() {
+            if (!db) return alert("No hay conexión con el servidor.");
             isVsBot = false;
             const codigo = document.getElementById('input-codigo').value.trim();
-            if(codigo.length !== 4) return alert("El código debe ser de 4 números");
+            if (codigo.length !== 4) return alert("El código debe ser de 4 números");
 
             roomId = codigo;
-            
+
             db.ref('ajedrez/' + roomId).once('value').then(snapshot => {
-                if(snapshot.exists()) {
-                    playerColor = 'b'; 
+                if (snapshot.exists()) {
+                    playerColor = 'b';
                     db.ref('ajedrez/' + roomId).update({ estado: 'jugando' });
                     iniciarInterfazJuegoOnline();
                 } else {
@@ -221,129 +965,99 @@
             document.getElementById('lobby-screen').style.display = 'none';
             document.getElementById('game-screen').style.display = 'flex';
             document.getElementById('display-code').innerText = roomId;
-            iniciarTablero();
+            document.getElementById('btn-nueva').style.display = 'none';
+            iniciar3D();
+            centrarVista();
+            sincronizarTablero();
+            updateStatus();
 
             db.ref('ajedrez/' + roomId + '/fen').on('value', (snap) => {
                 const serverFen = snap.val();
-                if(serverFen && serverFen !== 'start') {
-                    if (game.fen() !== serverFen) {
-                        game.load(serverFen);
-                        board.position(serverFen);
-                        updateStatus();
-                    }
+                if (serverFen && serverFen !== 'start' && game.fen() !== serverFen) {
+                    aplicarFenRemota(serverFen);
                 }
             });
         }
 
-        // --- CONFIGURACIÓN TABLERO ---
-        function iniciarTablero() {
-            var config = {
-                draggable: true,
-                position: 'start',
-                pieceTheme: 'https://chessboardjs.com/img/chesspieces/wikipedia/{piece}.png',
-                onDragStart: onDragStart,
-                onDrop: onDrop,
-                onSnapEnd: onSnapEnd,
-                orientation: (playerColor === 'w') ? 'white' : 'black'
-            };
-            
-            if(board) board.destroy();
-            board = Chessboard('board', config);
-            $(window).resize(board.resize);
-        }
-
-        // --- LÓGICA DE JUEGO ---
-
-        function onDragStart (source, piece) {
-            if (game.game_over()) return false;
-
-            if (isVsBot) {
-                if (game.turn() === 'b') return false; 
-                if (piece.search(/^b/) !== -1) return false; 
-            } else {
-                if ((playerColor === 'w' && piece.search(/^b/) !== -1) ||
-                    (playerColor === 'b' && piece.search(/^w/) !== -1)) return false;
-                if ((game.turn() === 'w' && playerColor !== 'w') ||
-                    (game.turn() === 'b' && playerColor !== 'b')) return false;
+        // Si la nueva posición viene de una sola jugada, la animamos
+        function aplicarFenRemota(fen) {
+            var posibles = game.moves({ verbose: true });
+            for (var i = 0; i < posibles.length; i++) {
+                var mov = game.move(posibles[i]);
+                if (game.fen() === fen) {
+                    ultimoMov = { from: mov.from, to: mov.to };
+                    limpiarMarcas();
+                    animarMovimiento(mov, updateStatus);
+                    updateStatus();
+                    return;
+                }
+                game.undo();
             }
+            game.load(fen);
+            ultimoMov = null;
+            limpiarMarcas();
+            sincronizarTablero();
+            updateStatus();
         }
 
-        function onDrop (source, target) {
-            var move = game.move({
-                from: source,
-                to: target,
-                promotion: 'q' 
-            });
-
-            if (move === null) return 'snapback';
-
-            if(isVsBot) {
-                updateStatus();
-                window.setTimeout(hacerMovimientoRobot, 250);
-            } else {
-                db.ref('ajedrez/' + roomId).update({
-                    fen: game.fen()
-                });
-                updateStatus();
-            }
-        }
-
-        function onSnapEnd () {
-            board.position(game.fen());
-        }
-
-        function updateStatus () {
+        // =====================================================
+        //  ESTADO DEL JUEGO
+        // =====================================================
+        function updateStatus() {
             var status = '';
-            var moveColor = (game.turn() === 'w') ? 'Blancas' : 'Negras';
 
-            // VERIFICAR FIN DEL JUEGO
             if (game.game_over()) {
-                let titulo = "";
-                let mensaje = "";
+                if (animando) return; // esperamos a que termine la animación
+                let icono = "🏆", titulo = "", mensaje = "";
 
                 if (game.in_checkmate()) {
-                    let ganador = (moveColor === 'Blancas') ? 'Negras' : 'Blancas';
-                    titulo = "¡JAQUE MATE!";
-                    mensaje = "Ganador: " + ganador.toUpperCase();
-                } else if (game.in_draw()) {
+                    let ganador = game.turn() === 'w' ? 'b' : 'w';
+                    let nombre = ganador === 'w' ? 'BLANCAS' : 'NEGRAS';
+                    if (ganador === playerColor) {
+                        titulo = "¡GANASTE!";
+                        mensaje = isVsBot ? "Venciste al robot en nivel " + NOMBRE_NIVEL[nivelBot] : "Jaque mate. Ganan las " + nombre;
+                    } else {
+                        icono = isVsBot ? "🤖" : "😢";
+                        titulo = "¡JAQUE MATE!";
+                        mensaje = isVsBot ? "El robot gana esta vez" : "Ganan las " + nombre;
+                    }
+                } else if (game.in_draw() || game.in_stalemate() || game.in_threefold_repetition()) {
+                    icono = "🤝";
                     titulo = "TABLAS";
                     mensaje = "El juego terminó en empate.";
                 } else {
                     titulo = "JUEGO TERMINADO";
                     mensaje = "Fin de la partida.";
                 }
-
-                mostrarVictoria(titulo, mensaje);
-                return; // Salir para no actualizar el texto de abajo
+                document.getElementById('status-msg').innerText = titulo;
+                if (!partidaTerminada) {
+                    partidaTerminada = true;
+                    setTimeout(function () { mostrarVictoria(icono, titulo, mensaje); }, 500);
+                }
+                return;
             }
 
-            // ESTADO NORMAL DEL JUEGO
+            var miTurno = game.turn() === playerColor;
             if (isVsBot) {
-                status = (game.turn() === 'w') ? '👉 ¡TU TURNO!' : '🤖 Pensando...';
+                status = miTurno ? '👉 ¡TU TURNO!' : '🤖 Pensando...';
             } else {
-                status = (game.turn() === playerColor) ? '👉 ¡TU TURNO!' : '⏳ Esperando rival...';
+                status = miTurno ? '👉 ¡TU TURNO!' : '⏳ Esperando rival...';
             }
-            
-            if (game.in_check()) {
-                status += ' (JAQUE)';
-            }
-            
+            if (game.in_check()) status += ' (JAQUE)';
+
             const msgEl = document.getElementById('status-msg');
+            if (msgEl.innerText !== status && miTurno && navigator.vibrate) navigator.vibrate(100);
             msgEl.innerText = status;
-            
-            if(game.turn() === playerColor || (isVsBot && game.turn() === 'w')) {
-                msgEl.style.color = '#00e676'; 
-                if(navigator.vibrate) navigator.vibrate(100); 
-            } else {
-                msgEl.style.color = '#aaa';
-            }
+            msgEl.style.color = miTurno ? '#00e676' : '#aaa';
+            dibujarEstado();
         }
 
-        function mostrarVictoria(titulo, msg) {
+        function mostrarVictoria(icono, titulo, msg) {
+            document.getElementById('modal-icon').innerText = icono;
             document.getElementById('modal-title').innerText = titulo;
             document.getElementById('modal-msg').innerText = msg;
             document.getElementById('win-modal').style.display = 'flex';
-            if(navigator.vibrate) navigator.vibrate([200, 100, 200, 100, 500]);
+            if (navigator.vibrate) navigator.vibrate([200, 100, 200, 100, 500]);
         }
     </script>
 </body>
